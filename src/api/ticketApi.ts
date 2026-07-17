@@ -1,0 +1,45 @@
+import axiosInstance from '@/lib/axiosInstance'
+import type { Page } from '@/types/common'
+import type {
+  Ticket, TicketDetail, CreateTicketRequest,
+  UpdateTicketStatusRequest, AddCommentRequest, AssignTicketRequest, Comment
+} from '@/types/ticket'
+
+interface TicketListParams {
+  page?: number
+  size?: number
+  status?: string
+  priority?: string
+  category?: string
+  sortBy?: string
+  sortDir?: string
+}
+
+export const ticketApi = {
+  list: (params?: TicketListParams) =>
+    axiosInstance.get<Page<Ticket>>('/tickets', { params }).then((r) => r.data),
+
+  myTickets: (params?: TicketListParams) =>
+    axiosInstance.get<Page<Ticket>>('/tickets/my', { params }).then((r) => r.data),
+
+  assignedToMe: (params?: TicketListParams) =>
+    axiosInstance.get<Page<Ticket>>('/tickets/assigned-to-me', { params }).then((r) => r.data),
+
+  get: (id: string) =>
+    axiosInstance.get<TicketDetail>(`/tickets/${id}`).then((r) => r.data),
+
+  create: (data: CreateTicketRequest) =>
+    axiosInstance.post<Ticket>('/tickets', data).then((r) => r.data),
+
+  updateStatus: (id: string, data: UpdateTicketStatusRequest) =>
+    axiosInstance.patch<Ticket>(`/tickets/${id}/status`, data).then((r) => r.data),
+
+  assign: (id: string, data: AssignTicketRequest) =>
+    axiosInstance.patch<Ticket>(`/tickets/${id}/assign`, data).then((r) => r.data),
+
+  addComment: (id: string, data: AddCommentRequest) =>
+    axiosInstance.post<Comment>(`/tickets/${id}/comments`, data).then((r) => r.data),
+
+  staffWorkload: () =>
+    axiosInstance.get<{ staffId: string; staffName: string; openCount: number }[]>('/tickets/staff-workload').then((r) => r.data),
+}
