@@ -6,6 +6,7 @@ import { RoleBasedRoute } from '@/routes/RoleBasedRoute'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
+import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 
 import { EmployeeDashboard } from '@/features/employee/EmployeeDashboard'
 import { CreateTicketPage } from '@/features/employee/CreateTicketPage'
@@ -54,6 +55,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/change-password" element={<ProtectedRoute><ChangePasswordPage /></ProtectedRoute>} />
       <Route path="/" element={<RootRedirect />} />
 
       {/* Employee portal */}

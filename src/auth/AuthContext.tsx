@@ -45,6 +45,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await authApi.login({ email, password, tenantIdentifier })
     localStorage.setItem('accessToken', res.accessToken)
     localStorage.setItem('refreshToken', res.refreshToken)
+    // Forced first-login password change: ProtectedRoute gates on this flag
+    if (res.mustChangePassword) {
+      localStorage.setItem('mustChangePassword', 'true')
+      localStorage.setItem('mcpEmail', email)
+      localStorage.setItem('mcpTenant', tenantIdentifier)
+    } else {
+      localStorage.removeItem('mustChangePassword')
+    }
     setAccessToken(res.accessToken)
     const payload = decodeToken(res.accessToken)
     if (payload) {
@@ -66,6 +74,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       localStorage.removeItem('accessToken')
       localStorage.removeItem('refreshToken')
+      localStorage.removeItem('mustChangePassword')
+      localStorage.removeItem('mcpEmail')
+      localStorage.removeItem('mcpTenant')
       setAccessToken(null)
       setUser(null)
     }

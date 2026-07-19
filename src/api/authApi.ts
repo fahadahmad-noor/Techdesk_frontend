@@ -19,6 +19,11 @@ export const authApi = {
   refreshToken: (refreshToken: string) =>
     axiosInstance.post<AuthResponse>('/auth/refresh-token', { refreshToken }).then((r) => r.data),
 
+  changePassword: (data: { email: string; currentPassword: string; newPassword: string }, tenantIdentifier?: string) =>
+    axiosInstance
+      .post('/auth/change-password', data, tenantIdentifier ? { headers: { 'X-Tenant-ID': tenantIdentifier } } : undefined)
+      .then((r) => r.data),
+
   forgotPassword: (data: { email: string; tenantIdentifier: string }) =>
     axiosInstance.post('/auth/forgot-password', data).then((r) => r.data),
 
