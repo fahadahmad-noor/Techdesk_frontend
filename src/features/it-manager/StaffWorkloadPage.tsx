@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Users, TrendingUp } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'

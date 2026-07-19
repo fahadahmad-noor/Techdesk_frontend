@@ -39,6 +39,7 @@ export function getPortalPath(role: string): string {
     case 'IT_STAFF': return '/it-staff'
     case 'IT_MANAGER': return '/it-manager'
     case 'COMPANY_ADMIN': return '/it-manager'
+    case 'SUPER_ADMIN': return '/super-admin'
     default: return '/login'
   }
 }

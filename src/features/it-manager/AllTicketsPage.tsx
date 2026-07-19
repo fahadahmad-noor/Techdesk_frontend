@@ -86,9 +86,9 @@ export function AllTicketsPage() {
                   >
                     <div>
                       <p className="text-sm font-medium text-foreground line-clamp-1">{ticket.title}</p>
-                      <p className="text-xs text-muted-foreground font-mono mt-0.5">#{ticket.id.slice(0, 8)} · {ticket.reporterName}</p>
+                      <p className="text-xs text-muted-foreground font-mono mt-0.5">#{ticket.id.slice(0, 8)} · {ticket.categoryName}</p>
                     </div>
-                    <span className="text-xs text-muted-foreground">{ticket.assigneeName ?? '—'}</span>
+                    <span className="text-xs text-muted-foreground">{ticket.assignedTo ? `#${ticket.assignedTo.slice(0, 8)}` : '—'}</span>
                     <PriorityBadge priority={ticket.priority} />
                     <StatusBadge status={ticket.status} />
                     <span className="text-xs text-muted-foreground tabular-nums">{formatDate(ticket.createdAt)}</span>

@@ -1,54 +1,83 @@
-export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'ON_HOLD' | 'RESOLVED' | 'CLOSED'
+export type TicketStatus =
+  | 'OPEN'
+  | 'AUTO_ASSIGNED'
+  | 'IN_PROGRESS'
+  | 'WAITING_FOR_EMPLOYEE'
+  | 'WAITING_FOR_APPROVAL'
+  | 'ESCALATED'
+  | 'RESOLVED'
+  | 'CLOSED'
+  | 'REOPENED'
+  | 'CANCELLED'
+
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
-export type TicketCategory = 'HARDWARE' | 'SOFTWARE' | 'NETWORK' | 'ACCESS' | 'OTHER'
 
 export interface Ticket {
   id: string
   title: string
-  description: string
   status: TicketStatus
   priority: Priority
-  category: TicketCategory
+  categoryId: string
+  categoryName: string
   reporterId: string
-  reporterName: string
-  assigneeId: string | null
-  assigneeName: string | null
+  assignedTo: string | null
+  version: number
   createdAt: string
   updatedAt: string
-  version: number
 }
 
 export interface Comment {
   id: string
-  ticketId: string
   authorId: string
-  authorName: string
-  content: string
+  commentText: string
   isInternal: boolean
   createdAt: string
 }
 
+export interface AssignmentLog {
+  id: string
+  assignedTo: string | null
+  assignedBy: string | null
+  action: string
+  reasonJson: string | null
+  createdAt: string
+}
+
 export interface TicketDetail extends Ticket {
+  description: string
+  isSlaBreached: boolean
+  slaDueAt: string | null
   comments: Comment[]
+  assignmentHistory: AssignmentLog[]
 }
 
 export interface CreateTicketRequest {
   title: string
   description: string
-  category: TicketCategory
-  priority?: Priority
+  categoryId: string
+  reporterDept?: string
 }
 
 export interface UpdateTicketStatusRequest {
-  status: TicketStatus
+  newStatus: TicketStatus
   version: number
 }
 
 export interface AddCommentRequest {
-  content: string
+  commentText: string
   isInternal?: boolean
 }
 
-export interface AssignTicketRequest {
-  assigneeId: string
+export interface PriorityPreviewRequest {
+  categoryId: string
+  description: string
+  reporterDept?: string
+}
+
+export interface PriorityPreviewResponse {
+  predictedPriority: Priority
+  scoreBuckets: Record<string, number>
+  conflictDetected: boolean
+  matchedRuleIds: string[]
+  defaultReason: string | null
 }

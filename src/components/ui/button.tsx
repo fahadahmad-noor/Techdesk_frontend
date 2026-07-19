@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { forwardRef, cloneElement, isValidElement, type ButtonHTMLAttributes, type ReactElement } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
@@ -27,12 +27,26 @@ const buttonVariants = cva(
 
 interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+    VariantProps<typeof buttonVariants> {
+  /** Render the single child element (e.g. a Link) with button styling instead of a <button>. */
+  asChild?: boolean
+}
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
-    <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />
-  )
+  ({ className, variant, size, asChild = false, children, ...props }, ref) => {
+    if (asChild && isValidElement(children)) {
+      const child = children as ReactElement<{ className?: string }>
+      return cloneElement(child, {
+        ...props,
+        className: cn(buttonVariants({ variant, size }), className, child.props.className),
+      })
+    }
+    return (
+      <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props}>
+        {children}
+      </button>
+    )
+  }
 )
 Button.displayName = 'Button'
 

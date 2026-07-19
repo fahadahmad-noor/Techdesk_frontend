@@ -23,7 +23,10 @@ function ReviewDialog({ requestId, decision, onClose }: ReviewDialogProps) {
   const queryClient = useQueryClient()
 
   const reviewMutation = useMutation({
-    mutationFn: () => gadgetApi.review(requestId, { decision, note: note || undefined }),
+    mutationFn: () =>
+      decision === 'APPROVE'
+        ? gadgetApi.approve(requestId)
+        : gadgetApi.reject(requestId, { reason: note }),
     onSuccess: () => {
       toast.success(decision === 'APPROVE' ? 'Request approved' : 'Request rejected')
       queryClient.invalidateQueries({ queryKey: ['gadget-approvals'] })
@@ -135,8 +138,8 @@ export function GadgetApprovalsPage() {
                     className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-4 px-5 py-4 hover:bg-accent/30 transition-colors duration-150"
                   >
                     <Badge variant="secondary">{req.gadgetType.replace('_', ' ')}</Badge>
-                    <p className="text-sm text-muted-foreground line-clamp-2">{req.justification}</p>
-                    <span className="text-xs text-muted-foreground flex-shrink-0">{req.requesterName}</span>
+                    <p className="text-sm text-muted-foreground line-clamp-2">{req.reason}</p>
+                    <span className="text-xs text-muted-foreground flex-shrink-0 font-mono">#{req.employeeId.slice(0, 8)}</span>
                     <div className="flex gap-1.5 flex-shrink-0">
                       <Button
                         id={`btn-approve-${req.id}`}

@@ -1,7 +1,7 @@
 export interface LoginRequest {
   email: string
   password: string
-  tenantIdentifier: string
+  tenantIdentifier?: string
 }
 
 export interface AuthResponse {

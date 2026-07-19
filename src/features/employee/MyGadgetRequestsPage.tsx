@@ -27,7 +27,7 @@ const statusVariantMap: Record<string, 'default' | 'success' | 'warning' | 'dang
 export function MyGadgetRequestsPage() {
   const queryClient = useQueryClient()
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ gadgetType: 'LAPTOP' as GadgetType, justification: '' })
+  const [form, setForm] = useState({ gadgetType: 'LAPTOP' as GadgetType, reason: '' })
 
   const { data, isLoading } = useQuery({
     queryKey: ['my-gadgets'],
@@ -39,7 +39,7 @@ export function MyGadgetRequestsPage() {
     onSuccess: () => {
       toast.success('Gadget request submitted')
       setShowForm(false)
-      setForm({ gadgetType: 'LAPTOP', justification: '' })
+      setForm({ gadgetType: 'LAPTOP', reason: '' })
       queryClient.invalidateQueries({ queryKey: ['my-gadgets'] })
     },
     onError: () => toast.error('Failed to submit request'),
@@ -90,8 +90,8 @@ export function MyGadgetRequestsPage() {
                     id="gadget-justification"
                     placeholder="Why do you need this item?"
                     rows={3}
-                    value={form.justification}
-                    onChange={(e) => setForm((f) => ({ ...f, justification: e.target.value }))}
+                    value={form.reason}
+                    onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
                     required
                   />
                 </div>
@@ -128,7 +128,7 @@ export function MyGadgetRequestsPage() {
                   <div key={req.id} id={`gadget-row-${req.id}`} className="flex items-center gap-4 px-5 py-3.5">
                     <div className="flex-1">
                       <p className="text-sm font-medium text-foreground">{req.gadgetType.replace('_', ' ')}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{req.justification}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{req.reason}</p>
                     </div>
                     <Badge variant={statusVariantMap[req.status] ?? 'secondary'}>
                       {req.status.replace(/_/g, ' ')}

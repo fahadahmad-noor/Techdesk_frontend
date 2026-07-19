@@ -4,6 +4,8 @@ import { ProtectedRoute } from '@/routes/ProtectedRoute'
 import { RoleBasedRoute } from '@/routes/RoleBasedRoute'
 
 import { LoginPage } from '@/features/auth/LoginPage'
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 
 import { EmployeeDashboard } from '@/features/employee/EmployeeDashboard'
 import { CreateTicketPage } from '@/features/employee/CreateTicketPage'
@@ -21,15 +23,28 @@ import { GadgetApprovalsPage } from '@/features/it-manager/GadgetApprovalsPage'
 
 import { TicketDetailPage } from '@/features/ticket/TicketDetailPage'
 
+import { UsersPage } from '@/features/admin/UsersPage'
+import { OrganizationPage } from '@/features/admin/OrganizationPage'
+import { SlaSettingsPage } from '@/features/admin/SlaSettingsPage'
+import { ReportsPage } from '@/features/admin/ReportsPage'
+import { AuditLogPage } from '@/features/admin/AuditLogPage'
+
+import { SuperAdminDashboard } from '@/features/super-admin/SuperAdminDashboard'
+import { TenantsPage } from '@/features/super-admin/TenantsPage'
+import { SystemHealthPage } from '@/features/super-admin/SystemHealthPage'
+
 const EMPLOYEE_ROLES = ['EMPLOYEE']
 const STAFF_ROLES = ['IT_STAFF']
 const MANAGER_ROLES = ['IT_MANAGER', 'COMPANY_ADMIN']
+const ADMIN_ROLES = ['COMPANY_ADMIN']
+const SUPER_ADMIN_ROLES = ['SUPER_ADMIN']
 
 function RootRedirect() {
   const { user, isAuthenticated } = useAuth()
   if (!isAuthenticated) return <Navigate to="/login" replace />
   if (user?.role === 'EMPLOYEE') return <Navigate to="/employee" replace />
   if (user?.role === 'IT_STAFF') return <Navigate to="/it-staff" replace />
+  if (user?.role === 'SUPER_ADMIN') return <Navigate to="/super-admin" replace />
   return <Navigate to="/it-manager" replace />
 }
 
@@ -37,6 +52,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/" element={<RootRedirect />} />
 
       {/* Employee portal */}
@@ -99,6 +116,44 @@ export default function App() {
       <Route
         path="/it-manager/gadgets"
         element={<ProtectedRoute><RoleBasedRoute allowedRoles={MANAGER_ROLES}><GadgetApprovalsPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+
+      {/* Manager / Company Admin shared tools */}
+      <Route
+        path="/it-manager/sla"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={MANAGER_ROLES}><SlaSettingsPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/it-manager/reports"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={MANAGER_ROLES}><ReportsPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/it-manager/audit"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={MANAGER_ROLES}><AuditLogPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+
+      {/* Company Admin */}
+      <Route
+        path="/admin/users"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={ADMIN_ROLES}><UsersPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/admin/organization"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={ADMIN_ROLES}><OrganizationPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+
+      {/* Super Admin */}
+      <Route
+        path="/super-admin"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={SUPER_ADMIN_ROLES}><SuperAdminDashboard /></RoleBasedRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/super-admin/tenants"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={SUPER_ADMIN_ROLES}><TenantsPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/super-admin/health"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={SUPER_ADMIN_ROLES}><SystemHealthPage /></RoleBasedRoute></ProtectedRoute>}
       />
 
       <Route path="*" element={<Navigate to="/" replace />} />

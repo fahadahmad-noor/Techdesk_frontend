@@ -1,32 +1,33 @@
 export type GadgetRequestStatus =
-  | 'PENDING_IT_REVIEW'
+  | 'REQUESTED'
   | 'PENDING_MANAGER_APPROVAL'
   | 'APPROVED'
   | 'REJECTED'
-  | 'PROCURED'
-  | 'FULFILLED'
+  | 'IN_PROCUREMENT'
+  | 'READY_FOR_PICKUP'
+  | 'ASSIGNED'
   | 'CANCELLED'
 
 export type GadgetType = 'LAPTOP' | 'MONITOR' | 'KEYBOARD' | 'MOUSE' | 'HEADSET' | 'OTHER'
 
 export interface GadgetRequest {
   id: string
-  requesterId: string
-  requesterName: string
-  gadgetType: GadgetType
-  justification: string
+  employeeId: string
+  gadgetType: string
   status: GadgetRequestStatus
-  reviewNote: string | null
+  reason: string
+  approvedBy: string | null
+  rejectionReason: string | null
+  assetId: string | null
   createdAt: string
   updatedAt: string
 }
 
 export interface CreateGadgetRequestBody {
-  gadgetType: GadgetType
-  justification: string
+  gadgetType: string
+  reason: string
 }
 
-export interface ReviewGadgetRequestBody {
-  decision: 'APPROVE' | 'REJECT'
-  note?: string
+export interface RejectGadgetRequestBody {
+  reason: string
 }

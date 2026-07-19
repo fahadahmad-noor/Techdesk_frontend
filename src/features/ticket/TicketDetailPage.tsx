@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { MessageSquare, Paperclip, Clock } from 'lucide-react'
+import { MessageSquare, Clock, History, Lock } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -11,22 +11,50 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/StatusBadge'
 import { PriorityBadge } from '@/components/PriorityBadge'
+import { SlaIndicator } from '@/components/SlaIndicator'
 import { Spinner } from '@/components/Spinner'
 import { ticketApi } from '@/api/ticketApi'
 import { useAuth } from '@/auth/AuthContext'
 import type { TicketStatus, TicketDetail } from '@/types/ticket'
 
-const STAFF_STATUSES: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'ON_HOLD', 'RESOLVED', 'CLOSED']
+// Mirrors the backend TicketStatusMachine: current status + actor role → legal next statuses
+const TRANSITIONS: Partial<Record<TicketStatus, Partial<Record<TicketStatus, string[]>>>> = {
+  OPEN: { AUTO_ASSIGNED: ['COMPANY_ADMIN', 'IT_MANAGER'] },
+  AUTO_ASSIGNED: { IN_PROGRESS: ['IT_STAFF', 'IT_MANAGER'] },
+  IN_PROGRESS: {
+    WAITING_FOR_EMPLOYEE: ['IT_STAFF', 'IT_MANAGER'],
+    WAITING_FOR_APPROVAL: ['IT_STAFF', 'IT_MANAGER'],
+    ESCALATED: ['IT_STAFF', 'IT_MANAGER'],
+    RESOLVED: ['IT_STAFF', 'IT_MANAGER'],
+  },
+  WAITING_FOR_EMPLOYEE: { IN_PROGRESS: ['IT_STAFF', 'IT_MANAGER'] },
+  WAITING_FOR_APPROVAL: { IN_PROGRESS: ['IT_MANAGER', 'COMPANY_ADMIN'] },
+  ESCALATED: {
+    IN_PROGRESS: ['IT_MANAGER', 'COMPANY_ADMIN'],
+    RESOLVED: ['IT_MANAGER', 'COMPANY_ADMIN'],
+  },
+  RESOLVED: {
+    CLOSED: ['EMPLOYEE', 'IT_MANAGER', 'COMPANY_ADMIN'],
+    REOPENED: ['EMPLOYEE', 'IT_MANAGER', 'COMPANY_ADMIN'],
+  },
+  REOPENED: { IN_PROGRESS: ['IT_STAFF', 'IT_MANAGER'] },
+}
+
+function allowedNextStatuses(current: TicketStatus, role: string): TicketStatus[] {
+  const next = TRANSITIONS[current] ?? {}
+  return (Object.keys(next) as TicketStatus[]).filter((s) => next[s]?.includes(role))
+}
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string }) {
+export function TicketDetailPage({ basePath: _basePath = '/employee' }: { basePath?: string }) {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const [comment, setComment] = useState('')
+  const [internal, setInternal] = useState(false)
   const isStaff = user?.role === 'IT_STAFF' || user?.role === 'IT_MANAGER' || user?.role === 'COMPANY_ADMIN'
 
   const { data: ticket, isLoading } = useQuery({
@@ -38,7 +66,7 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
   // Optimistic status update with 409 rollback
   const statusMutation = useMutation({
     mutationFn: (newStatus: TicketStatus) =>
-      ticketApi.updateStatus(id!, { status: newStatus, version: ticket!.version }),
+      ticketApi.updateStatus(id!, { newStatus, version: ticket!.version }),
     onMutate: async (newStatus) => {
       await queryClient.cancelQueries({ queryKey: ['ticket', id] })
       const prev = queryClient.getQueryData<TicketDetail>(['ticket', id])
@@ -49,20 +77,21 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
     },
     onError: (err: unknown, _vars, ctx) => {
       queryClient.setQueryData(['ticket', id], ctx?.prev)
-      const axiosErr = err as { response?: { status?: number; data?: { currentStatus?: string } } }
+      const axiosErr = err as { response?: { status?: number; data?: { currentStatus?: string; message?: string } } }
       if (axiosErr.response?.status === 409) {
         toast.error(`Conflict: ticket was updated elsewhere. Current status: ${axiosErr.response.data?.currentStatus ?? 'unknown'}`)
       } else {
-        toast.error('Failed to update status')
+        toast.error(axiosErr.response?.data?.message ?? 'Failed to update status')
       }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['ticket', id] }),
   })
 
   const commentMutation = useMutation({
-    mutationFn: () => ticketApi.addComment(id!, { content: comment, isInternal: false }),
+    mutationFn: () => ticketApi.addComment(id!, { commentText: comment, isInternal: internal }),
     onSuccess: () => {
       setComment('')
+      setInternal(false)
       toast.success('Comment added')
       queryClient.invalidateQueries({ queryKey: ['ticket', id] })
     },
@@ -85,6 +114,8 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
     return <AppShell title="Ticket not found"><p className="text-muted-foreground text-sm">Ticket not found.</p></AppShell>
   }
 
+  const visibleComments = (ticket.comments ?? []).filter((c) => isStaff || !c.isInternal)
+
   return (
     <AppShell title={ticket.title}>
       <div className="max-w-3xl space-y-5 animate-fade-in">
@@ -94,7 +125,8 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
             <h2 className="text-lg font-semibold text-foreground">{ticket.title}</h2>
             <p className="text-xs text-muted-foreground font-mono mt-1">#{ticket.id.slice(0, 8)}</p>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
+            <SlaIndicator slaDueAt={ticket.slaDueAt} isBreached={ticket.isSlaBreached} compact />
             <PriorityBadge priority={ticket.priority} />
             <StatusBadge status={ticket.status} />
           </div>
@@ -115,24 +147,34 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <MessageSquare className="h-4 w-4" />
-                  Comments ({ticket.comments?.length ?? 0})
+                  Comments ({visibleComments.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {(ticket.comments ?? []).map((c) => (
+                {visibleComments.map((c) => (
                   <div key={c.id} className="flex gap-3">
                     <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 text-xs font-medium text-foreground">
-                      {c.authorName.charAt(0)}
+                      {c.authorId === user?.userId ? 'Me' : c.authorId.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-foreground">{c.authorName}</span>
+                        <span className="text-xs font-medium text-foreground">
+                          {c.authorId === user?.userId ? 'You' : `User #${c.authorId.slice(0, 8)}`}
+                        </span>
                         <span className="text-[10px] text-muted-foreground">{formatTime(c.createdAt)}</span>
+                        {c.isInternal && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-400 bg-amber-500/10 rounded px-1.5 py-0.5">
+                            <Lock className="h-2.5 w-2.5" /> Internal
+                          </span>
+                        )}
                       </div>
-                      <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{c.content}</p>
+                      <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{c.commentText}</p>
                     </div>
                   </div>
                 ))}
+                {!visibleComments.length && (
+                  <p className="text-xs text-muted-foreground">No comments yet.</p>
+                )}
 
                 <div className="space-y-2 pt-2 border-t border-border">
                   <Textarea
@@ -142,14 +184,28 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                   />
-                  <Button
-                    id="btn-submit-comment"
-                    size="sm"
-                    onClick={() => commentMutation.mutate()}
-                    disabled={!comment.trim() || commentMutation.isPending}
-                  >
-                    {commentMutation.isPending ? <Spinner size="sm" /> : 'Post Comment'}
-                  </Button>
+                  <div className="flex items-center justify-between">
+                    {isStaff ? (
+                      <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                        <input
+                          id="comment-internal"
+                          type="checkbox"
+                          className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                          checked={internal}
+                          onChange={(e) => setInternal(e.target.checked)}
+                        />
+                        Internal note (hidden from employee)
+                      </label>
+                    ) : <span />}
+                    <Button
+                      id="btn-submit-comment"
+                      size="sm"
+                      onClick={() => commentMutation.mutate()}
+                      disabled={!comment.trim() || commentMutation.isPending}
+                    >
+                      {commentMutation.isPending ? <Spinner size="sm" /> : 'Post Comment'}
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -161,16 +217,28 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
               <CardHeader><CardTitle>Details</CardTitle></CardHeader>
               <CardContent className="space-y-3 text-xs">
                 <div>
+                  <p className="text-muted-foreground">SLA</p>
+                  <div className="mt-1">
+                    <SlaIndicator slaDueAt={ticket.slaDueAt} isBreached={ticket.isSlaBreached} />
+                  </div>
+                </div>
+                <div>
                   <p className="text-muted-foreground">Category</p>
-                  <p className="text-foreground font-medium mt-0.5">{ticket.category}</p>
+                  <p className="text-foreground font-medium mt-0.5">{ticket.categoryName ?? '—'}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Reporter</p>
-                  <p className="text-foreground font-medium mt-0.5">{ticket.reporterName}</p>
+                  <p className="text-foreground font-medium mt-0.5 font-mono">
+                    {ticket.reporterId === user?.userId ? 'You' : `#${ticket.reporterId.slice(0, 8)}`}
+                  </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Assignee</p>
-                  <p className="text-foreground font-medium mt-0.5">{ticket.assigneeName ?? '— Unassigned'}</p>
+                  <p className="text-foreground font-medium mt-0.5 font-mono">
+                    {ticket.assignedTo
+                      ? ticket.assignedTo === user?.userId ? 'You' : `#${ticket.assignedTo.slice(0, 8)}`
+                      : '— Unassigned'}
+                  </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground flex items-center gap-1"><Clock className="h-3 w-3" /> Created</p>
@@ -179,8 +247,8 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
               </CardContent>
             </Card>
 
-            {/* IT Staff / Manager status changer */}
-            {isStaff && (
+            {/* Status changer — only legal transitions for the viewer's role */}
+            {user && allowedNextStatuses(ticket.status, user.role).length > 0 && (
               <Card>
                 <CardHeader><CardTitle>Update Status</CardTitle></CardHeader>
                 <CardContent>
@@ -190,8 +258,9 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
                     onChange={(e) => statusMutation.mutate(e.target.value as TicketStatus)}
                     disabled={statusMutation.isPending}
                   >
-                    {STAFF_STATUSES.map((s) => (
-                      <option key={s} value={s}>{s.replace('_', ' ')}</option>
+                    <option value={ticket.status} disabled>{ticket.status.replace(/_/g, ' ')}</option>
+                    {allowedNextStatuses(ticket.status, user.role).map((s) => (
+                      <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
                     ))}
                   </Select>
                   {statusMutation.isPending && (
@@ -200,6 +269,27 @@ export function TicketDetailPage({ basePath = '/employee' }: { basePath?: string
                       <span className="text-xs text-muted-foreground">Updating...</span>
                     </div>
                   )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Assignment history */}
+            {isStaff && !!ticket.assignmentHistory?.length && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <History className="h-4 w-4" /> Assignment History
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  {ticket.assignmentHistory.map((h) => (
+                    <div key={h.id} className="text-xs">
+                      <p className="text-foreground font-medium">{h.action.replace(/_/g, ' ')}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {h.assignedTo ? `→ #${h.assignedTo.slice(0, 8)}` : ''} · {formatTime(h.createdAt)}
+                      </p>
+                    </div>
+                  ))}
                 </CardContent>
               </Card>
             )}

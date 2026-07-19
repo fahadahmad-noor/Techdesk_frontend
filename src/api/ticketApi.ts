@@ -2,7 +2,8 @@ import axiosInstance from '@/lib/axiosInstance'
 import type { Page } from '@/types/common'
 import type {
   Ticket, TicketDetail, CreateTicketRequest,
-  UpdateTicketStatusRequest, AddCommentRequest, AssignTicketRequest, Comment
+  UpdateTicketStatusRequest, AddCommentRequest, Comment,
+  PriorityPreviewRequest, PriorityPreviewResponse
 } from '@/types/ticket'
 
 interface TicketListParams {
@@ -34,11 +35,11 @@ export const ticketApi = {
   updateStatus: (id: string, data: UpdateTicketStatusRequest) =>
     axiosInstance.patch<Ticket>(`/tickets/${id}/status`, data).then((r) => r.data),
 
-  assign: (id: string, data: AssignTicketRequest) =>
-    axiosInstance.patch<Ticket>(`/tickets/${id}/assign`, data).then((r) => r.data),
-
   addComment: (id: string, data: AddCommentRequest) =>
     axiosInstance.post<Comment>(`/tickets/${id}/comments`, data).then((r) => r.data),
+
+  priorityPreview: (data: PriorityPreviewRequest) =>
+    axiosInstance.post<PriorityPreviewResponse>('/tickets/priority-preview', data).then((r) => r.data),
 
   staffWorkload: () =>
     axiosInstance.get<{ staffId: string; staffName: string; openCount: number }[]>('/tickets/staff-workload').then((r) => r.data),
