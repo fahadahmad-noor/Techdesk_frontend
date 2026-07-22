@@ -1,6 +1,17 @@
 import { jwtDecode } from 'jwt-decode'
 
-interface JwtPayload {
+interface RawJwtPayload {
+  sub: string
+  userId?: string
+  email?: string
+  role: string
+  tenantId: string
+  tenantSchema?: string
+  exp: number
+  iat: number
+}
+
+export interface JwtPayload {
   sub: string
   userId: string
   email: string
@@ -13,7 +24,14 @@ interface JwtPayload {
 
 export function decodeToken(token: string): JwtPayload | null {
   try {
-    return jwtDecode<JwtPayload>(token)
+    const raw = jwtDecode<RawJwtPayload>(token)
+    return {
+      ...raw,
+      // Super Admin tokens use `sub` as the user id and omit email
+      userId: raw.userId ?? raw.sub,
+      email: raw.email ?? '',
+      tenantSchema: raw.tenantSchema ?? raw.tenantId,
+    }
   } catch {
     return null
   }

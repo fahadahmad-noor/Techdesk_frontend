@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Search, Package } from 'lucide-react'
+import { Search, Package, UserCheck } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -10,8 +10,10 @@ import { Select } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/EmptyState'
+import { Dialog } from '@/components/ui/dialog'
 import { assetApi } from '@/api/assetApi'
-import type { AssetStatus } from '@/types/asset'
+import { userApi } from '@/api/userApi'
+import type { Asset, AssetStatus } from '@/types/asset'
 
 const statusVariantMap: Record<AssetStatus, 'success' | 'info' | 'warning' | 'secondary'> = {
   AVAILABLE: 'success',
@@ -27,21 +29,67 @@ export function AssetLookupPage() {
   const [page, setPage] = useState(0)
   const [searchInput, setSearchInput] = useState('')
 
+  // Assign Asset state
+  const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null)
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState('')
+
   const { data, isLoading } = useQuery({
     queryKey: ['assets', { search, status, page }],
     queryFn: () => assetApi.list({ search: search || undefined, status: status || undefined, page, size: 15 }),
   })
 
+  // Fetch users for assignment dropdown
+  const { data: usersData, isLoading: isLoadingUsers } = useQuery({
+    queryKey: ['users-for-assignment'],
+    queryFn: () => userApi.list({ size: 100 }),
+  })
+
+  const users = usersData?.content ?? []
+
+  const getUserDisplayName = (userId?: string) => {
+    if (!userId) return '—'
+    const found = users.find((u) => u.id === userId)
+    if (found) {
+      return found.firstName || found.lastName ? `${found.firstName} ${found.lastName}` : found.email
+    }
+    return userId
+  }
+
+  const assignMutation = useMutation({
+    mutationFn: ({ assetId, employeeId }: { assetId: string; employeeId: string }) =>
+      assetApi.assign(assetId, { employeeId }),
+    onSuccess: () => {
+      toast.success('Asset assigned successfully')
+      setSelectedAsset(null)
+      setSelectedEmployeeId('')
+      queryClient.invalidateQueries({ queryKey: ['assets'] })
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'Failed to assign asset')
+    },
+  })
+
   const unassignMutation = useMutation({
     mutationFn: assetApi.unassign,
     onSuccess: () => {
-      toast.success('Asset returned to pool')
+      toast.success('Asset returned to available pool')
       queryClient.invalidateQueries({ queryKey: ['assets'] })
     },
-    onError: () => toast.error('Failed to return asset'),
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'Failed to return asset')
+    },
   })
 
   const assets = data?.content ?? []
+
+  const handleAssignSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedAsset || !selectedEmployeeId) {
+      toast.error('Please select an employee')
+      return
+    }
+    assignMutation.mutate({ assetId: selectedAsset.id, employeeId: selectedEmployeeId })
+  }
 
   return (
     <AppShell title="Asset Lookup">
@@ -109,14 +157,27 @@ export function AssetLookupPage() {
                       <p className="text-xs text-muted-foreground">{asset.category}</p>
                     </div>
                     <div className="font-mono text-xs text-muted-foreground">
-                      <p>{asset.serialNumber}</p>
+                      <p>{asset.serialNumber ?? '—'}</p>
                       <p>{asset.assetTag}</p>
                     </div>
                     <Badge variant={statusVariantMap[asset.status] ?? 'secondary'}>
                       {asset.status.replace('_', ' ')}
                     </Badge>
-                    <span className="text-xs text-muted-foreground">{asset.assignedUserName ?? '—'}</span>
-                    <div className="flex gap-1">
+                    <span className="text-xs font-medium text-foreground">{getUserDisplayName(asset.assignedTo)}</span>
+                    <div className="flex gap-2">
+                      {asset.status === 'AVAILABLE' && (
+                        <Button
+                          id={`btn-assign-asset-${asset.id}`}
+                          size="sm"
+                          onClick={() => {
+                            setSelectedAsset(asset)
+                            setSelectedEmployeeId('')
+                          }}
+                        >
+                          <UserCheck className="h-3.5 w-3.5 mr-1" />
+                          Assign
+                        </Button>
+                      )}
                       {asset.status === 'ASSIGNED' && (
                         <Button
                           id={`btn-return-asset-${asset.id}`}
@@ -145,7 +206,60 @@ export function AssetLookupPage() {
             </div>
           </div>
         )}
+
+        {/* Assign Asset Modal */}
+        <Dialog
+          open={!!selectedAsset}
+          onClose={() => setSelectedAsset(null)}
+          title={`Assign Asset: ${selectedAsset?.name}`}
+          description={`Asset Tag: ${selectedAsset?.assetTag} (${selectedAsset?.category})`}
+        >
+          <form onSubmit={handleAssignSubmit} className="space-y-4">
+            <div>
+              <label className="text-xs font-medium text-foreground block mb-1.5">
+                Select Employee
+              </label>
+              {isLoadingUsers ? (
+                <Skeleton className="h-10 w-full" />
+              ) : (
+                <Select
+                  id="select-assign-user"
+                  value={selectedEmployeeId}
+                  onChange={(e) => setSelectedEmployeeId(e.target.value)}
+                  className="w-full"
+                >
+                  <option value="">-- Choose Employee --</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.firstName || u.lastName ? `${u.firstName} ${u.lastName} (${u.email})` : u.email} [{u.role}]
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-border">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedAsset(null)}
+                disabled={assignMutation.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={assignMutation.isPending || !selectedEmployeeId}
+              >
+                {assignMutation.isPending ? 'Assigning...' : 'Confirm Assignment'}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       </div>
     </AppShell>
   )
 }
+

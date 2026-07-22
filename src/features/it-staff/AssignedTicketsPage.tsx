@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { ticketApi } from '@/api/ticketApi'
 import type { TicketStatus } from '@/types/ticket'
 import { Ticket as TicketIcon } from 'lucide-react'
+import { getUserId } from '@/lib/jwt'
 
 // Mirrors the backend TicketStatusMachine transitions available to the IT_STAFF role
 const ALLOWED_TRANSITIONS: Partial<Record<TicketStatus, TicketStatus[]>> = {
@@ -31,10 +32,13 @@ const ALLOWED_TRANSITIONS: Partial<Record<TicketStatus, TicketStatus[]>> = {
 export function AssignedTicketsPage() {
   const [page, setPage] = useState(0)
   const queryClient = useQueryClient()
+  const token = localStorage.getItem('accessToken') ?? ''
+  const userId = getUserId(token) ?? ''
 
   const { data, isLoading } = useQuery({
-    queryKey: ['assigned-tickets', { page }],
-    queryFn: () => ticketApi.assignedToMe({ page, size: 15 }),
+    queryKey: ['assigned-tickets', userId, { page }],
+    queryFn: () => ticketApi.assignedToMe(userId, { page, size: 15 }),
+    enabled: !!userId,
   })
 
   // Optimistic status update — the Task 25 challenge

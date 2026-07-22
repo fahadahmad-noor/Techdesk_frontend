@@ -24,5 +24,5 @@ export const assetApi = {
     axiosInstance.patch<Asset>(`/assets/${id}/assign`, data).then((r) => r.data),
 
   unassign: (id: string) =>
-    axiosInstance.patch<Asset>(`/assets/${id}/unassign`).then((r) => r.data),
+    axiosInstance.patch<Asset>(`/assets/${id}/return`).then((r) => r.data),
 }

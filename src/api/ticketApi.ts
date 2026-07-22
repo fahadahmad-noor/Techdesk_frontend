@@ -14,6 +14,7 @@ interface TicketListParams {
   category?: string
   sortBy?: string
   sortDir?: string
+  assignedTo?: string
 }
 
 export const ticketApi = {
@@ -21,10 +22,11 @@ export const ticketApi = {
     axiosInstance.get<Page<Ticket>>('/tickets', { params }).then((r) => r.data),
 
   myTickets: (params?: TicketListParams) =>
-    axiosInstance.get<Page<Ticket>>('/tickets/my', { params }).then((r) => r.data),
+    axiosInstance.get<Page<Ticket>>('/tickets', { params }).then((r) => r.data),
 
-  assignedToMe: (params?: TicketListParams) =>
-    axiosInstance.get<Page<Ticket>>('/tickets/assigned-to-me', { params }).then((r) => r.data),
+  // Uses assignedTo query param supported by GET /api/tickets
+  assignedToMe: (userId: string, params?: TicketListParams) =>
+    axiosInstance.get<Page<Ticket>>('/tickets', { params: { ...params, assignedTo: userId } }).then((r) => r.data),
 
   get: (id: string) =>
     axiosInstance.get<TicketDetail>(`/tickets/${id}`).then((r) => r.data),
