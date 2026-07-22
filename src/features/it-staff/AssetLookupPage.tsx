@@ -46,7 +46,7 @@ export function AssetLookupPage() {
 
   const users = usersData?.content ?? []
 
-  const getUserDisplayName = (userId?: string) => {
+  const getUserDisplayName = (userId?: string | null) => {
     if (!userId) return '—'
     const found = users.find((u) => u.id === userId)
     if (found) {

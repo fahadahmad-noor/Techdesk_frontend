@@ -8,12 +8,13 @@ export interface Asset {
   assetTag: string
   category: string
   status: AssetStatus
-  condition: AssetCondition
-  assignedUserId: string | null
-  assignedUserName: string | null
-  purchaseDate: string | null
-  warrantyExpiryDate: string | null
-  createdAt: string
+  condition?: AssetCondition
+  assignedUserId?: string | null
+  assignedTo?: string | null
+  assignedUserName?: string | null
+  purchaseDate?: string | null
+  warrantyExpiryDate?: string | null
+  createdAt?: string
 }
 
 export interface CreateAssetRequest {
@@ -21,11 +22,12 @@ export interface CreateAssetRequest {
   serialNumber: string
   assetTag: string
   category: string
-  condition: AssetCondition
+  condition?: AssetCondition
   purchaseDate?: string
   warrantyExpiryDate?: string
 }
 
 export interface AssignAssetRequest {
-  userId: string
+  userId?: string
+  employeeId?: string
 }
