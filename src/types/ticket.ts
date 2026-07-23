@@ -81,3 +81,12 @@ export interface PriorityPreviewResponse {
   matchedRuleIds: string[]
   defaultReason: string | null
 }
+
+export interface SuggestFixRequest {
+  description: string
+}
+
+export interface SuggestFixResponse {
+  title: string
+  steps: string[]
+}
