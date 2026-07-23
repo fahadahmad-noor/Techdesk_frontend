@@ -20,6 +20,7 @@ import { ManagerDashboard } from '@/features/it-manager/ManagerDashboard'
 import { AllTicketsPage } from '@/features/it-manager/AllTicketsPage'
 import { StaffWorkloadPage } from '@/features/it-manager/StaffWorkloadPage'
 import { GadgetApprovalsPage } from '@/features/it-manager/GadgetApprovalsPage'
+import { AssetInventoryPage } from '@/features/it-manager/AssetInventoryPage'
 
 import { TicketDetailPage } from '@/features/ticket/TicketDetailPage'
 
@@ -116,6 +117,10 @@ export default function App() {
       <Route
         path="/it-manager/gadgets"
         element={<ProtectedRoute><RoleBasedRoute allowedRoles={MANAGER_ROLES}><GadgetApprovalsPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/it-manager/assets"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={MANAGER_ROLES}><AssetInventoryPage /></RoleBasedRoute></ProtectedRoute>}
       />
 
       {/* Manager / Company Admin shared tools */}

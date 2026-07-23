@@ -30,6 +30,7 @@ const navItems: NavItem[] = [
   { to: '/it-manager/tickets', icon: Ticket, label: 'All Tickets', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/workload', icon: Users, label: 'Staff Workload', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/gadgets', icon: CheckSquare, label: 'Gadget Approvals', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
+  { to: '/it-manager/assets', icon: Package, label: 'Asset Inventory', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/reports', icon: BarChart3, label: 'Reports', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/sla', icon: Timer, label: 'SLA Settings', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/audit', icon: ScrollText, label: 'Audit Log', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },

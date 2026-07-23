@@ -39,7 +39,7 @@ export function ManagerDashboard() {
   })
   const { data: pendingGadgets, isLoading: gLoading } = useQuery({
     queryKey: ['gadget-approvals', { page: 0 }],
-    queryFn: () => gadgetApi.pendingApprovals({ page: 0, size: 3 }),
+    queryFn: () => gadgetApi.list({ page: 0, size: 3 }),
   })
   const { data: workload, isLoading: wLoading } = useQuery({
     queryKey: ['staff-workload'],

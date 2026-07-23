@@ -7,7 +7,8 @@ interface AuthContextValue {
   user: CurrentUser | null
   accessToken: string | null
   isAuthenticated: boolean
-  login: (email: string, password: string, tenantIdentifier: string) => Promise<void>
+  login: (email: string, password: string, tenantIdentifier: string) => Promise<import('@/types/auth').AuthResponse>
+  setAuthFromResponse: (res: import('@/types/auth').AuthResponse) => void
   logout: () => Promise<void>
   portalPath: string
 }
@@ -41,8 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [accessToken])
 
-  const login = useCallback(async (email: string, password: string, tenantIdentifier: string) => {
-    const res = await authApi.login({ email, password, tenantIdentifier })
+  const setAuthFromResponse = useCallback((res: import('@/types/auth').AuthResponse) => {
     localStorage.setItem('accessToken', res.accessToken)
     localStorage.setItem('refreshToken', res.refreshToken)
     setAccessToken(res.accessToken)
@@ -57,6 +57,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
     }
   }, [])
+
+  const login = useCallback(async (email: string, password: string, tenantIdentifier: string) => {
+    const res = await authApi.login({ email, password, tenantIdentifier })
+    if (!res.mustChangePassword) {
+      setAuthFromResponse(res)
+    }
+    return res
+  }, [setAuthFromResponse])
 
   const logout = useCallback(async () => {
     try {
@@ -75,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, accessToken, isAuthenticated: !!user, login, logout, portalPath }}
+      value={{ user, accessToken, isAuthenticated: !!user, login, setAuthFromResponse, logout, portalPath }}
     >
       {children}
     </AuthContext.Provider>
