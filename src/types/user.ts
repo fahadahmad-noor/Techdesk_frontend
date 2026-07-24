@@ -45,6 +45,14 @@ export interface UpdateUserRequest {
   status?: string
 }
 
+export interface AcceptInviteRequest {
+  token: string
+  firstName: string
+  lastName: string
+  password: string
+  tenantIdentifier?: string
+}
+
 export interface UserListFilters {
   status?: string
   roleId?: string

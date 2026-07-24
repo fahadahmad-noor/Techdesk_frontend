@@ -41,13 +41,18 @@ export function SuperAdminDashboard() {
     queryKey: ['tenants', { status: 'SUSPENDED', count: true }],
     queryFn: () => tenantApi.list({ page: 0, size: 1, status: 'SUSPENDED' }),
   })
+  const { data: pending, isLoading: pLoading } = useQuery({
+    queryKey: ['tenants', { status: 'PENDING', count: true }],
+    queryFn: () => tenantApi.list({ page: 0, size: 1, status: 'PENDING' }),
+  })
 
   return (
     <AppShell title="Super Admin">
       <div className="space-y-6 animate-fade-in">
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard title="Total Companies" value={all?.totalElements} icon={Building2} loading={isLoading} />
           <StatCard title="Active" value={active?.totalElements} icon={CheckCircle2} loading={aLoading} />
+          <StatCard title="Pending" value={pending?.totalElements} icon={Building2} loading={pLoading} />
           <StatCard title="Suspended" value={suspended?.totalElements} icon={PauseCircle} loading={sLoading} />
         </div>
 
@@ -73,7 +78,9 @@ export function SuperAdminDashboard() {
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <Badge variant="outline">{t.plan}</Badge>
-                      <Badge variant={t.status === 'ACTIVE' ? 'success' : 'danger'}>{t.status}</Badge>
+                      <Badge variant={
+                        t.status === 'ACTIVE' ? 'success' : t.status === 'PENDING' ? 'warning' : 'danger'
+                      }>{t.status}</Badge>
                     </div>
                   </div>
                 ))}

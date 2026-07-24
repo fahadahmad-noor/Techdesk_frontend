@@ -74,6 +74,7 @@ export function TenantsPage() {
         <div className="flex items-center gap-2">
           <Select id="filter-tenant-status" value={status} onChange={(e) => { setStatus(e.target.value as '' | TenantStatus); setPage(0) }} className="w-40">
             <option value="">All statuses</option>
+            <option value="PENDING">PENDING</option>
             <option value="ACTIVE">ACTIVE</option>
             <option value="SUSPENDED">SUSPENDED</option>
           </Select>
@@ -103,19 +104,25 @@ export function TenantsPage() {
                         <p className="text-[10px] font-mono text-muted-foreground truncate">{t.schemaName}</p>
                       </div>
                       <Badge variant="outline">{t.plan}</Badge>
-                      <Badge variant={t.status === 'ACTIVE' ? 'success' : 'danger'}>{t.status}</Badge>
+                      <Badge variant={
+                        t.status === 'ACTIVE' ? 'success' : t.status === 'PENDING' ? 'warning' : 'danger'
+                      }>{t.status}</Badge>
                       <span className="text-[10px] text-muted-foreground tabular-nums">
                         {new Date(t.createdAt).toLocaleDateString()}
                       </span>
-                      <Button
-                        id={`btn-toggle-tenant-${t.id}`}
-                        variant="outline" size="sm" className="h-7 text-xs"
-                        onClick={() => setToggling(t)}
-                      >
-                        {t.status === 'ACTIVE'
-                          ? <><PauseCircle className="h-3.5 w-3.5" /> Suspend</>
-                          : <><PlayCircle className="h-3.5 w-3.5" /> Reactivate</>}
-                      </Button>
+                      {t.status === 'PENDING' ? (
+                        <span className="text-[10px] text-muted-foreground">Provisioning…</span>
+                      ) : (
+                        <Button
+                          id={`btn-toggle-tenant-${t.id}`}
+                          variant="outline" size="sm" className="h-7 text-xs"
+                          onClick={() => setToggling(t)}
+                        >
+                          {t.status === 'ACTIVE'
+                            ? <><PauseCircle className="h-3.5 w-3.5" /> Suspend</>
+                            : <><PlayCircle className="h-3.5 w-3.5" /> Reactivate</>}
+                        </Button>
+                      )}
                     </div>
                   ))}
                 </div>

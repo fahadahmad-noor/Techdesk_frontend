@@ -1,6 +1,13 @@
 import axiosInstance from '@/lib/axiosInstance'
 import type { Page } from '@/types/common'
-import type { Asset, CreateAssetRequest, AssignAssetRequest } from '@/types/asset'
+import type {
+  Asset,
+  AssetCategory,
+  AssignAssetRequest,
+  CreateAssetCategoryRequest,
+  CreateAssetRequest,
+  UpdateAssetRequest,
+} from '@/types/asset'
 
 interface AssetListParams {
   page?: number
@@ -20,9 +27,34 @@ export const assetApi = {
   create: (data: CreateAssetRequest) =>
     axiosInstance.post<Asset>('/assets', data).then((r) => r.data),
 
+  update: (id: string, data: UpdateAssetRequest) =>
+    axiosInstance.patch<Asset>(`/assets/${id}`, data).then((r) => r.data),
+
   assign: (id: string, data: AssignAssetRequest) =>
     axiosInstance.patch<Asset>(`/assets/${id}/assign`, data).then((r) => r.data),
 
+  // Backend route is /return, not /unassign.
   unassign: (id: string) =>
-    axiosInstance.patch<Asset>(`/assets/${id}/unassign`).then((r) => r.data),
+    axiosInstance.patch<Asset>(`/assets/${id}/return`).then((r) => r.data),
+
+  remove: (id: string) => axiosInstance.delete(`/assets/${id}`),
+
+  categories: {
+    // Active categories only — what the Add Asset form's dropdown should be populated from.
+    listActive: () =>
+      axiosInstance.get<AssetCategory[]>('/assets/categories').then((r) => r.data),
+
+    // Full list including deactivated categories, for the admin management screen.
+    listAll: () =>
+      axiosInstance.get<AssetCategory[]>('/assets/categories/all').then((r) => r.data),
+
+    create: (data: CreateAssetCategoryRequest) =>
+      axiosInstance.post<AssetCategory>('/assets/categories', data).then((r) => r.data),
+
+    deactivate: (id: string) =>
+      axiosInstance.patch(`/assets/categories/${id}/deactivate`),
+
+    activate: (id: string) =>
+      axiosInstance.patch(`/assets/categories/${id}/activate`),
+  },
 }

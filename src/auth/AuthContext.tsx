@@ -24,11 +24,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const payload = decodeToken(token)
     if (!payload) return null
     return {
-      userId: payload.userId,
+      userId: payload.sub,
       email: payload.email,
       role: payload.role,
       tenantId: payload.tenantId,
-      tenantSchema: payload.tenantSchema,
     }
   })
 
@@ -57,11 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const payload = decodeToken(res.accessToken)
     if (payload) {
       setUser({
-        userId: payload.userId,
+        userId: payload.sub,
         email: payload.email,
         role: payload.role,
         tenantId: payload.tenantId,
-        tenantSchema: payload.tenantSchema,
       })
     }
   }, [])

@@ -5,6 +5,7 @@ import { RoleBasedRoute } from '@/routes/RoleBasedRoute'
 
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
+import { AcceptInvitePage } from '@/features/auth/AcceptInvitePage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 
@@ -16,6 +17,7 @@ import { MyGadgetRequestsPage } from '@/features/employee/MyGadgetRequestsPage'
 import { StaffDashboard } from '@/features/it-staff/StaffDashboard'
 import { AssignedTicketsPage } from '@/features/it-staff/AssignedTicketsPage'
 import { AssetLookupPage } from '@/features/it-staff/AssetLookupPage'
+import { GadgetFulfillmentPage } from '@/features/it-staff/GadgetFulfillmentPage'
 
 import { ManagerDashboard } from '@/features/it-manager/ManagerDashboard'
 import { AllTicketsPage } from '@/features/it-manager/AllTicketsPage'
@@ -54,6 +56,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/accept-invite" element={<AcceptInvitePage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/change-password" element={<ProtectedRoute><ChangePasswordPage /></ProtectedRoute>} />
       <Route path="/" element={<RootRedirect />} />
@@ -97,6 +100,10 @@ export default function App() {
         path="/it-staff/assets"
         element={<ProtectedRoute><RoleBasedRoute allowedRoles={STAFF_ROLES}><AssetLookupPage /></RoleBasedRoute></ProtectedRoute>}
       />
+      <Route
+        path="/it-staff/gadgets"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={STAFF_ROLES}><GadgetFulfillmentPage /></RoleBasedRoute></ProtectedRoute>}
+      />
 
       {/* IT Manager portal */}
       <Route
@@ -118,6 +125,10 @@ export default function App() {
       <Route
         path="/it-manager/gadgets"
         element={<ProtectedRoute><RoleBasedRoute allowedRoles={MANAGER_ROLES}><GadgetApprovalsPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/it-manager/gadgets/fulfillment"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={MANAGER_ROLES}><GadgetFulfillmentPage /></RoleBasedRoute></ProtectedRoute>}
       />
 
       {/* Manager / Company Admin shared tools */}

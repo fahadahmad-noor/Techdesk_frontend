@@ -1,11 +1,19 @@
 import axiosInstance from '@/lib/axiosInstance'
 import type { Page } from '@/types/common'
 import type {
-  User, Role, Department,
+  AcceptInviteRequest, User, Role, Department,
   CreateUserRequest, InviteUserRequest, UpdateUserRequest, UserListFilters,
 } from '@/types/user'
 
 export const userApi = {
+  // Unauthenticated — the invited user has no JWT yet. tenantIdentifier is sent as a header
+  // (not a body field on AcceptInviteRequest) matching login()/forgotPassword()'s pattern, for
+  // local dev where there's no real subdomain to resolve tenant from.
+  acceptInvite: ({ tenantIdentifier, ...data }: AcceptInviteRequest) =>
+    axiosInstance
+      .post<User>('/users/accept-invite', data, tenantIdentifier ? { headers: { 'X-Tenant-ID': tenantIdentifier } } : undefined)
+      .then((r) => r.data),
+
   list: (filters?: UserListFilters) =>
     axiosInstance.get<Page<User>>('/users', { params: filters }).then((r) => r.data),
 

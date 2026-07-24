@@ -10,9 +10,12 @@ export default defineConfig({
     },
   },
   server: {
+    // Defaults to localhost for `npm run dev` on the host; Docker Compose overrides this via
+    // VITE_API_PROXY_TARGET since "localhost" inside the frontend container would refer to
+    // itself, not the api-gateway container.
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:8080',
         changeOrigin: true,
       },
     },

@@ -41,4 +41,9 @@ export const gadgetApi = {
 
   cancel: (id: string) =>
     axiosInstance.patch<GadgetRequest>(`/gadget-requests/${id}/cancel`).then((r) => r.data),
+
+  // Re-checks asset availability for a request stuck in IN_PROCUREMENT — was previously only
+  // reachable via the scheduled backend sweep, with no manual UI trigger.
+  retryProcurement: (id: string) =>
+    axiosInstance.patch<GadgetRequest>(`/gadget-requests/${id}/retry-procurement`).then((r) => r.data),
 }

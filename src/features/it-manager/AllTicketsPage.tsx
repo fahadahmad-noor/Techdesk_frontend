@@ -36,7 +36,7 @@ export function AllTicketsPage() {
           <div className="flex items-center gap-2">
             <Select id="filter-all-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }} className="w-36">
               <option value="">All Status</option>
-              {(['OPEN', 'IN_PROGRESS', 'ON_HOLD', 'RESOLVED', 'CLOSED'] as TicketStatus[]).map((s) => (
+              {(['OPEN', 'AUTO_ASSIGNED', 'IN_PROGRESS', 'WAITING_FOR_EMPLOYEE', 'WAITING_FOR_APPROVAL', 'ESCALATED', 'RESOLVED', 'CLOSED', 'REOPENED', 'CANCELLED'] as TicketStatus[]).map((s) => (
                 <option key={s} value={s}>{s.replace('_', ' ')}</option>
               ))}
             </Select>

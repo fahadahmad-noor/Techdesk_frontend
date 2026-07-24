@@ -45,7 +45,7 @@ export function MyTicketsPage() {
               className="w-36"
             >
               <option value="">All Status</option>
-              {(['OPEN', 'IN_PROGRESS', 'ON_HOLD', 'RESOLVED', 'CLOSED'] as TicketStatus[]).map((s) => (
+              {(['OPEN', 'AUTO_ASSIGNED', 'IN_PROGRESS', 'WAITING_FOR_EMPLOYEE', 'WAITING_FOR_APPROVAL', 'ESCALATED', 'RESOLVED', 'CLOSED', 'REOPENED', 'CANCELLED'] as TicketStatus[]).map((s) => (
                 <option key={s} value={s}>{s.replace('_', ' ')}</option>
               ))}
             </Select>

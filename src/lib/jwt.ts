@@ -1,12 +1,14 @@
 import { jwtDecode } from 'jwt-decode'
 
+// Mirrors the claims JwtUtil.generateAccessToken actually puts in the token
+// (Techdesk_backend/services/auth-service/.../util/JwtUtil.java) — the user id is the JWT's
+// registered `sub` claim, not a separate `userId` claim, and there is no `tenantSchema` claim
+// distinct from `tenantId` (tenantId IS the tenant's schema name).
 interface JwtPayload {
   sub: string
-  userId: string
   email: string
   role: string
   tenantId: string
-  tenantSchema: string
   exp: number
   iat: number
 }
@@ -30,7 +32,7 @@ export function getRole(token: string): string | null {
 }
 
 export function getUserId(token: string): string | null {
-  return decodeToken(token)?.userId ?? null
+  return decodeToken(token)?.sub ?? null
 }
 
 export function getPortalPath(role: string): string {

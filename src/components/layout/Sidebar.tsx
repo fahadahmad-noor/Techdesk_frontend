@@ -25,11 +25,13 @@ const navItems: NavItem[] = [
   { to: '/it-staff', icon: LayoutDashboard, label: 'Dashboard', roles: ['IT_STAFF'] },
   { to: '/it-staff/tickets', icon: Ticket, label: 'Assigned Tickets', roles: ['IT_STAFF'] },
   { to: '/it-staff/assets', icon: Package, label: 'Asset Lookup', roles: ['IT_STAFF'] },
+  { to: '/it-staff/gadgets', icon: Cpu, label: 'Gadget Fulfillment', roles: ['IT_STAFF'] },
 
   { to: '/it-manager', icon: LayoutDashboard, label: 'Dashboard', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/tickets', icon: Ticket, label: 'All Tickets', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/workload', icon: Users, label: 'Staff Workload', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/gadgets', icon: CheckSquare, label: 'Gadget Approvals', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
+  { to: '/it-manager/gadgets/fulfillment', icon: Cpu, label: 'Gadget Fulfillment', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/reports', icon: BarChart3, label: 'Reports', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/sla', icon: Timer, label: 'SLA Settings', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/audit', icon: ScrollText, label: 'Audit Log', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },

@@ -1,6 +1,6 @@
 import axiosInstance from '@/lib/axiosInstance'
 import type { Page } from '@/types/common'
-import type { Category, CreateCategoryRequest } from '@/types/category'
+import type { Category, CreateCategoryRequest, CreatePriorityRuleRequest, PriorityRule } from '@/types/category'
 
 export const categoryApi = {
   list: (params?: { page?: number; size?: number }) =>
@@ -11,4 +11,13 @@ export const categoryApi = {
 
   create: (data: CreateCategoryRequest) =>
     axiosInstance.post<Category>('/ticket-categories', data).then((r) => r.data),
+
+  listPriorityRules: (categoryId: string) =>
+    axiosInstance.get<PriorityRule[]>(`/ticket-categories/${categoryId}/priority-rules`).then((r) => r.data),
+
+  addPriorityRule: (categoryId: string, data: CreatePriorityRuleRequest) =>
+    axiosInstance.post<PriorityRule>(`/ticket-categories/${categoryId}/priority-rules`, data).then((r) => r.data),
+
+  deactivatePriorityRule: (categoryId: string, ruleId: string) =>
+    axiosInstance.patch(`/ticket-categories/${categoryId}/priority-rules/${ruleId}/deactivate`),
 }

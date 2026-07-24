@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { MessageSquare, Clock, History, Lock } from 'lucide-react'
+import { MessageSquare, Clock, History, Lock, Paperclip, Download, Upload } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,8 +14,15 @@ import { PriorityBadge } from '@/components/PriorityBadge'
 import { SlaIndicator } from '@/components/SlaIndicator'
 import { Spinner } from '@/components/Spinner'
 import { ticketApi } from '@/api/ticketApi'
+import { fileApi } from '@/api/fileApi'
 import { useAuth } from '@/auth/AuthContext'
 import type { TicketStatus, TicketDetail } from '@/types/ticket'
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
 
 // Mirrors the backend TicketStatusMachine: current status + actor role → legal next statuses
 const TRANSITIONS: Partial<Record<TicketStatus, Partial<Record<TicketStatus, string[]>>>> = {
@@ -98,6 +105,39 @@ export function TicketDetailPage({ basePath: _basePath = '/employee' }: { basePa
     onError: () => toast.error('Failed to add comment'),
   })
 
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const { data: attachments } = useQuery({
+    queryKey: ['ticket-attachments', id],
+    queryFn: () => fileApi.list('TICKET', id!),
+    enabled: !!id,
+  })
+
+  const uploadMutation = useMutation({
+    mutationFn: (file: File) => fileApi.upload(file, 'TICKET', id!),
+    onSuccess: () => {
+      toast.success('File attached')
+      queryClient.invalidateQueries({ queryKey: ['ticket-attachments', id] })
+    },
+    onError: (err: unknown) => {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message ?? 'Failed to upload file')
+    },
+  })
+
+  const handleDownload = async (fileId: string, filename: string) => {
+    try {
+      const blob = await fileApi.download(fileId)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      window.URL.revokeObjectURL(url)
+    } catch {
+      toast.error('Failed to download file')
+    }
+  }
+
   if (isLoading) {
     return (
       <AppShell title="Ticket">
@@ -139,6 +179,59 @@ export function TicketDetailPage({ basePath: _basePath = '/employee' }: { basePa
               <CardHeader><CardTitle>Description</CardTitle></CardHeader>
               <CardContent>
                 <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
+              </CardContent>
+            </Card>
+
+            {/* Attachments */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Paperclip className="h-4 w-4" />
+                  Attachments ({attachments?.length ?? 0})
+                </CardTitle>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) uploadMutation.mutate(file)
+                    e.target.value = ''
+                  }}
+                />
+                <Button
+                  id="btn-attach-file"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadMutation.isPending}
+                >
+                  {uploadMutation.isPending ? <Spinner size="sm" /> : <Upload className="h-3.5 w-3.5" />}
+                  Attach file
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {!attachments?.length ? (
+                  <p className="text-xs text-muted-foreground">No files attached yet.</p>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {attachments.map((f) => (
+                      <div key={f.id} className="flex items-center justify-between gap-3 py-2">
+                        <div className="min-w-0">
+                          <p className="text-sm text-foreground truncate">{f.originalFilename}</p>
+                          <p className="text-[10px] text-muted-foreground">{formatBytes(f.sizeBytes)}</p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDownload(f.id, f.originalFilename)}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
 

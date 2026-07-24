@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { PriorityBadge } from '@/components/PriorityBadge'
 import { EmptyState } from '@/components/EmptyState'
 import { ticketApi } from '@/api/ticketApi'
+import { useAuth } from '@/auth/AuthContext'
 import type { TicketStatus } from '@/types/ticket'
 import { Ticket as TicketIcon } from 'lucide-react'
 
@@ -31,10 +32,12 @@ const ALLOWED_TRANSITIONS: Partial<Record<TicketStatus, TicketStatus[]>> = {
 export function AssignedTicketsPage() {
   const [page, setPage] = useState(0)
   const queryClient = useQueryClient()
+  const { user } = useAuth()
 
   const { data, isLoading } = useQuery({
-    queryKey: ['assigned-tickets', { page }],
-    queryFn: () => ticketApi.assignedToMe({ page, size: 15 }),
+    queryKey: ['assigned-tickets', { page, userId: user?.userId }],
+    queryFn: () => ticketApi.assignedToMe(user!.userId, { page, size: 15 }),
+    enabled: !!user?.userId,
   })
 
   // Optimistic status update — the Task 25 challenge

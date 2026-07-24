@@ -1,31 +1,53 @@
-export type AssetStatus = 'AVAILABLE' | 'ASSIGNED' | 'UNDER_MAINTENANCE' | 'RETIRED'
-export type AssetCondition = 'NEW' | 'GOOD' | 'FAIR' | 'POOR'
+// Kept in sync with asset-service's AssetResponse / Asset entity — see
+// Techdesk_backend/services/asset-service/.../dto/response/AssetResponse.java.
+// ASSIGNED is set only via the assign/return endpoints, never via a direct status edit.
+export type AssetStatus =
+  | 'AVAILABLE'
+  | 'ASSIGNED'
+  | 'UNDER_REPAIR'
+  | 'IN_PROCUREMENT'
+  | 'LOST'
+  | 'DAMAGED'
+  | 'RETIRED'
 
 export interface Asset {
   id: string
-  name: string
-  serialNumber: string
   assetTag: string
+  name: string
   category: string
   status: AssetStatus
-  condition: AssetCondition
-  assignedUserId: string | null
-  assignedUserName: string | null
+  assignedTo: string | null
   purchaseDate: string | null
-  warrantyExpiryDate: string | null
+  warrantyExpiry: string | null
   createdAt: string
 }
 
 export interface CreateAssetRequest {
-  name: string
-  serialNumber: string
   assetTag: string
+  name: string
   category: string
-  condition: AssetCondition
   purchaseDate?: string
-  warrantyExpiryDate?: string
+  warrantyExpiry?: string
+}
+
+export interface UpdateAssetRequest {
+  name?: string
+  category?: string
+  status?: AssetStatus
+  purchaseDate?: string
+  warrantyExpiry?: string
 }
 
 export interface AssignAssetRequest {
-  userId: string
+  employeeId: string
+}
+
+export interface AssetCategory {
+  id: string
+  name: string
+  active: boolean
+}
+
+export interface CreateAssetCategoryRequest {
+  name: string
 }

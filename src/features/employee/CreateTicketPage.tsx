@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Wand2 } from 'lucide-react'
+import { Wand2, Sparkles } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,12 @@ import { Spinner } from '@/components/Spinner'
 import { PriorityBadge } from '@/components/PriorityBadge'
 import { ticketApi } from '@/api/ticketApi'
 import { categoryApi } from '@/api/categoryApi'
-import type { PriorityPreviewResponse } from '@/types/ticket'
+import type { PriorityPreviewResponse, SuggestFixResponse } from '@/types/ticket'
+
+// Matches AiTriageService's own documented contract: only bother calling once the description
+// is substantive (30+ chars), debounced so it doesn't fire on every keystroke.
+const SUGGEST_FIX_MIN_LENGTH = 30
+const SUGGEST_FIX_DEBOUNCE_MS = 800
 
 export function CreateTicketPage() {
   const navigate = useNavigate()
@@ -21,6 +26,7 @@ export function CreateTicketPage() {
   const [description, setDescription] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [preview, setPreview] = useState<PriorityPreviewResponse | null>(null)
+  const [suggestion, setSuggestion] = useState<SuggestFixResponse | null>(null)
 
   const { data: categories, isLoading: catsLoading } = useQuery({
     queryKey: ['ticket-categories', { page: 0 }],
@@ -32,6 +38,22 @@ export function CreateTicketPage() {
     onSuccess: setPreview,
     onError: () => toast.error('Could not preview priority'),
   })
+
+  const suggestFixMutation = useMutation({
+    mutationFn: (desc: string) => ticketApi.suggestFix(desc),
+    onSuccess: setSuggestion,
+    // Best-effort — never surface an error toast for this, the backend already degrades gracefully.
+  })
+
+  useEffect(() => {
+    if (description.trim().length < SUGGEST_FIX_MIN_LENGTH) {
+      setSuggestion(null)
+      return
+    }
+    const handle = setTimeout(() => suggestFixMutation.mutate(description), SUGGEST_FIX_DEBOUNCE_MS)
+    return () => clearTimeout(handle)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [description])
 
   const { mutate, isPending } = useMutation({
     mutationFn: ticketApi.create,
@@ -116,6 +138,22 @@ export function CreateTicketPage() {
                   required
                 />
               </div>
+
+              {/* AI-generated self-service suggestion — appears automatically once the
+                  description is substantive enough; never blocks submission either way. */}
+              {(suggestFixMutation.isPending || suggestion) && (
+                <div className="rounded-lg border border-border bg-accent/30 p-3 space-y-2 animate-fade-in">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {suggestFixMutation.isPending ? 'Looking for a quick fix…' : suggestion?.title}
+                  </div>
+                  {suggestion && !suggestFixMutation.isPending && (
+                    <ol className="list-decimal list-inside space-y-1 text-xs text-muted-foreground">
+                      {suggestion.steps.map((step, i) => <li key={i}>{step}</li>)}
+                    </ol>
+                  )}
+                </div>
+              )}
 
               {/* Predicted priority (dry-run against the rules engine) */}
               <div className="flex items-center gap-3">

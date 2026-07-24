@@ -8,7 +8,10 @@ export type GadgetRequestStatus =
   | 'ASSIGNED'
   | 'CANCELLED'
 
-export type GadgetType = 'LAPTOP' | 'MONITOR' | 'KEYBOARD' | 'MOUSE' | 'HEADSET' | 'OTHER'
+// Matches GadgetRequestService.GADGET_TO_ASSET_CATEGORY plus OTHER (routes straight to
+// procurement, no asset-category mapping) — the full seeded gadget_type_approval_rules set.
+export type GadgetType =
+  | 'LAPTOP' | 'MONITOR' | 'KEYBOARD' | 'MOUSE' | 'HEADPHONES' | 'PRINTER' | 'ROUTER' | 'OTHER'
 
 export interface GadgetRequest {
   id: string

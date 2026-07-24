@@ -3,7 +3,7 @@ import type { Page } from '@/types/common'
 import type {
   Ticket, TicketDetail, CreateTicketRequest,
   UpdateTicketStatusRequest, AddCommentRequest, Comment,
-  PriorityPreviewRequest, PriorityPreviewResponse
+  PriorityPreviewRequest, PriorityPreviewResponse, SuggestFixResponse
 } from '@/types/ticket'
 
 interface TicketListParams {
@@ -11,7 +11,7 @@ interface TicketListParams {
   size?: number
   status?: string
   priority?: string
-  category?: string
+  categoryId?: string
   sortBy?: string
   sortDir?: string
 }
@@ -20,11 +20,15 @@ export const ticketApi = {
   list: (params?: TicketListParams) =>
     axiosInstance.get<Page<Ticket>>('/tickets', { params }).then((r) => r.data),
 
+  // Backend has no /tickets/my route — GET /tickets auto-scopes to the caller's own
+  // tickets server-side when the caller's role is EMPLOYEE (TicketService.listTickets).
   myTickets: (params?: TicketListParams) =>
-    axiosInstance.get<Page<Ticket>>('/tickets/my', { params }).then((r) => r.data),
+    axiosInstance.get<Page<Ticket>>('/tickets', { params }).then((r) => r.data),
 
-  assignedToMe: (params?: TicketListParams) =>
-    axiosInstance.get<Page<Ticket>>('/tickets/assigned-to-me', { params }).then((r) => r.data),
+  // Backend has no /tickets/assigned-to-me route either — pass the current user's id as
+  // the assignedTo filter GET /tickets already supports.
+  assignedToMe: (userId: string, params?: TicketListParams) =>
+    axiosInstance.get<Page<Ticket>>('/tickets', { params: { ...params, assignedTo: userId } }).then((r) => r.data),
 
   get: (id: string) =>
     axiosInstance.get<TicketDetail>(`/tickets/${id}`).then((r) => r.data),
@@ -40,6 +44,11 @@ export const ticketApi = {
 
   priorityPreview: (data: PriorityPreviewRequest) =>
     axiosInstance.post<PriorityPreviewResponse>('/tickets/priority-preview', data).then((r) => r.data),
+
+  // AI-generated self-service troubleshooting steps — always returns 200 with a safe fallback
+  // payload even if the AI backend is disabled/unavailable (never surfaces a 5xx to the caller).
+  suggestFix: (description: string) =>
+    axiosInstance.post<SuggestFixResponse>('/tickets/ai/suggest-fix', { description }).then((r) => r.data),
 
   staffWorkload: () =>
     axiosInstance.get<{ staffId: string; staffName: string; openCount: number }[]>('/tickets/staff-workload').then((r) => r.data),

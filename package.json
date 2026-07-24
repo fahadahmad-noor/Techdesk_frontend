@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/check-enum-contracts.mjs && tsc -b && vite build",
+    "check:contracts": "node scripts/check-enum-contracts.mjs",
     "lint": "eslint . --ext ts,tsx",
     "preview": "vite preview"
   },

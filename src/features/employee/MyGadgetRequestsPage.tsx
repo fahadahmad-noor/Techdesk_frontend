@@ -12,15 +12,24 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/EmptyState'
 import { Spinner } from '@/components/Spinner'
 import { gadgetApi } from '@/api/gadgetApi'
-import type { GadgetType } from '@/types/gadget'
+import type { GadgetType, GadgetRequestStatus } from '@/types/gadget'
 
+// Terminal statuses per GadgetRequestStatusMachine.java (empty transition set) — everything
+// else can still be cancelled by the requesting employee.
+const TERMINAL_STATUSES: GadgetRequestStatus[] = ['REJECTED', 'ASSIGNED', 'CANCELLED']
+
+// Matches GadgetRequestStatus (types/gadget.ts) / GadgetRequestStatusMachine.java exactly —
+// previously used statuses (PROCURED, FULFILLED, PENDING_IT_REVIEW) that don't exist, so real
+// reachable statuses (REQUESTED, IN_PROCUREMENT, READY_FOR_PICKUP, ASSIGNED) fell through to
+// the default gray badge instead of showing progress.
 const statusVariantMap: Record<string, 'default' | 'success' | 'warning' | 'danger' | 'secondary'> = {
-  PENDING_IT_REVIEW: 'warning',
+  REQUESTED: 'default',
   PENDING_MANAGER_APPROVAL: 'warning',
   APPROVED: 'success',
   REJECTED: 'danger',
-  PROCURED: 'info' as 'default',
-  FULFILLED: 'success',
+  IN_PROCUREMENT: 'warning',
+  READY_FOR_PICKUP: 'success',
+  ASSIGNED: 'success',
   CANCELLED: 'secondary',
 }
 
@@ -43,6 +52,18 @@ export function MyGadgetRequestsPage() {
       queryClient.invalidateQueries({ queryKey: ['my-gadgets'] })
     },
     onError: () => toast.error('Failed to submit request'),
+  })
+
+  const cancelMutation = useMutation({
+    mutationFn: gadgetApi.cancel,
+    onSuccess: () => {
+      toast.success('Request cancelled')
+      queryClient.invalidateQueries({ queryKey: ['my-gadgets'] })
+    },
+    onError: (err: unknown) => {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      toast.error(axiosErr.response?.data?.message ?? 'Failed to cancel request')
+    },
   })
 
   const handleSubmit = (e: FormEvent) => {
@@ -77,7 +98,7 @@ export function MyGadgetRequestsPage() {
                     value={form.gadgetType}
                     onChange={(e) => setForm((f) => ({ ...f, gadgetType: e.target.value as GadgetType }))}
                   >
-                    {(['LAPTOP', 'MONITOR', 'KEYBOARD', 'MOUSE', 'HEADSET', 'OTHER'] as GadgetType[]).map((g) => (
+                    {(['LAPTOP', 'MONITOR', 'KEYBOARD', 'MOUSE', 'HEADPHONES', 'PRINTER', 'ROUTER', 'OTHER'] as GadgetType[]).map((g) => (
                       <option key={g} value={g}>{g.charAt(0) + g.slice(1).toLowerCase()}</option>
                     ))}
                   </Select>
@@ -133,6 +154,17 @@ export function MyGadgetRequestsPage() {
                     <Badge variant={statusVariantMap[req.status] ?? 'secondary'}>
                       {req.status.replace(/_/g, ' ')}
                     </Badge>
+                    {!TERMINAL_STATUSES.includes(req.status as GadgetRequestStatus) && (
+                      <Button
+                        id={`btn-cancel-gadget-${req.id}`}
+                        variant="outline"
+                        size="sm"
+                        disabled={cancelMutation.isPending}
+                        onClick={() => cancelMutation.mutate(req.id)}
+                      >
+                        Cancel
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>
