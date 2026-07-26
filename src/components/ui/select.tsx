@@ -8,10 +8,14 @@ const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElem
       <select
         ref={ref}
         className={cn(
-          'flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 pr-8 py-1 text-sm text-foreground',
+          'flex h-9 w-full appearance-none rounded-md border border-input bg-card px-3 pr-8 py-1 text-sm text-foreground',
           'transition-colors duration-150 ease-out cursor-pointer',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           'disabled:cursor-not-allowed disabled:opacity-50',
+          // The native option list is rendered by the OS/browser, not the DOM, so Tailwind
+          // classes can't reach it — these color props are the only cross-browser way to make
+          // the dropdown items match the dark theme instead of defaulting to white.
+          '[&>option]:bg-card [&>option]:text-foreground',
           className
         )}
         {...props}

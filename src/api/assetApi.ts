@@ -3,6 +3,7 @@ import type { Page } from '@/types/common'
 import type {
   Asset,
   AssetCategory,
+  AssignableUser,
   AssignAssetRequest,
   CreateAssetCategoryRequest,
   CreateAssetRequest,
@@ -23,6 +24,14 @@ export const assetApi = {
 
   get: (id: string) =>
     axiosInstance.get<Asset>(`/assets/${id}`).then((r) => r.data),
+
+  // Assets currently assigned to the authenticated user — backs the employee "My Assets" page.
+  mine: () => axiosInstance.get<Asset[]>('/assets/mine').then((r) => r.data),
+
+  // Active tenant users for the assign-asset picker — served by asset-service from its own users
+  // mirror, so this needs only ASSET_ASSIGN (not a user-service permission).
+  assignableUsers: () =>
+    axiosInstance.get<AssignableUser[]>('/assets/assignable-users').then((r) => r.data),
 
   create: (data: CreateAssetRequest) =>
     axiosInstance.post<Asset>('/assets', data).then((r) => r.data),

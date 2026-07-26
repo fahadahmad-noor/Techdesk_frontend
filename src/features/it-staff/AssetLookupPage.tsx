@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Search, Package, Plus, Pencil, UserPlus, Trash2 } from 'lucide-react'
@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog'
 import { Spinner } from '@/components/Spinner'
 import { EmptyState } from '@/components/EmptyState'
+import { EmployeePicker } from '@/components/EmployeePicker'
 import { assetApi } from '@/api/assetApi'
 import type { Asset, AssetStatus } from '@/types/asset'
 
@@ -49,6 +50,7 @@ export function AssetLookupPage() {
   const [addOpen, setAddOpen] = useState(false)
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null)
   const [assigningAsset, setAssigningAsset] = useState<Asset | null>(null)
+  const [assignEmployeeId, setAssignEmployeeId] = useState<string | null>(null)
   const [deletingAsset, setDeletingAsset] = useState<Asset | null>(null)
 
   const { data, isLoading } = useQuery({
@@ -60,6 +62,20 @@ export function AssetLookupPage() {
     queryKey: ['asset-categories', 'active'],
     queryFn: assetApi.categories.listActive,
   })
+
+  // Resolve assignee UUIDs to names for the "Assigned To" column, from asset-service's own
+  // assignable-users list (same source the picker uses) — no cross-service call.
+  const { data: assignableUsers } = useQuery({
+    queryKey: ['assignable-users'],
+    queryFn: assetApi.assignableUsers,
+  })
+  const userNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const u of assignableUsers ?? []) {
+      map.set(u.id, u.fullName || u.email)
+    }
+    return map
+  }, [assignableUsers])
 
   const unassignMutation = useMutation({
     mutationFn: assetApi.unassign,
@@ -97,6 +113,7 @@ export function AssetLookupPage() {
     onSuccess: () => {
       toast.success('Asset assigned')
       setAssigningAsset(null)
+      setAssignEmployeeId(null)
       queryClient.invalidateQueries({ queryKey: ['assets'] })
     },
     onError: (err) => toast.error(errMessage(err, 'Failed to assign asset')),
@@ -129,8 +146,11 @@ export function AssetLookupPage() {
 
   const handleAssign = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const fd = new FormData(e.currentTarget)
-    assignMutation.mutate({ id: assigningAsset!.id, employeeId: String(fd.get('employeeId')) })
+    if (!assignEmployeeId) {
+      toast.error('Select an employee first')
+      return
+    }
+    assignMutation.mutate({ id: assigningAsset!.id, employeeId: assignEmployeeId })
   }
 
   const handleCreate = (e: FormEvent<HTMLFormElement>) => {
@@ -222,8 +242,10 @@ export function AssetLookupPage() {
                     <Badge variant={statusVariantMap[asset.status] ?? 'secondary'}>
                       {asset.status.replace('_', ' ')}
                     </Badge>
-                    <span className="text-xs text-muted-foreground font-mono">
-                      {asset.assignedTo ? asset.assignedTo.slice(0, 8) : '—'}
+                    <span className="text-xs text-muted-foreground">
+                      {asset.assignedTo
+                        ? (userNameById.get(asset.assignedTo) ?? `#${asset.assignedTo.slice(0, 8)}`)
+                        : '—'}
                     </span>
                     <div className="flex gap-1">
                       {asset.status === 'ASSIGNED' ? (
@@ -377,19 +399,23 @@ export function AssetLookupPage() {
         )}
       </Dialog>
 
-      <Dialog open={!!assigningAsset} onClose={() => setAssigningAsset(null)} title="Assign Asset">
+      <Dialog
+        open={!!assigningAsset}
+        onClose={() => { setAssigningAsset(null); setAssignEmployeeId(null) }}
+        title="Assign Asset"
+      >
         {assigningAsset && (
           <form onSubmit={handleAssign} className="space-y-4">
             <p className="text-sm text-muted-foreground">
               Assigning <span className="text-foreground font-medium">{assigningAsset.name}</span> ({assigningAsset.assetTag})
             </p>
             <div className="space-y-1.5">
-              <Label htmlFor="assign-employee-id">Employee user ID</Label>
-              <Input id="assign-employee-id" name="employeeId" required placeholder="UUID" autoFocus />
+              <Label>Employee</Label>
+              <EmployeePicker value={assignEmployeeId} onChange={setAssignEmployeeId} />
             </div>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setAssigningAsset(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={assignMutation.isPending}>
+              <Button type="button" variant="outline" size="sm" onClick={() => { setAssigningAsset(null); setAssignEmployeeId(null) }}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={assignMutation.isPending || !assignEmployeeId}>
                 {assignMutation.isPending ? <Spinner size="sm" /> : 'Assign'}
               </Button>
             </div>

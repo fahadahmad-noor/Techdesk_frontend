@@ -21,6 +21,7 @@ const navItems: NavItem[] = [
   { to: '/employee/tickets/new', icon: Ticket, label: 'New Ticket', roles: ['EMPLOYEE'] },
   { to: '/employee/tickets', icon: ClipboardList, label: 'My Tickets', roles: ['EMPLOYEE'] },
   { to: '/employee/gadgets', icon: Cpu, label: 'Gadget Requests', roles: ['EMPLOYEE'] },
+  { to: '/employee/assets', icon: Package, label: 'My Assets', roles: ['EMPLOYEE'] },
 
   { to: '/it-staff', icon: LayoutDashboard, label: 'Dashboard', roles: ['IT_STAFF'] },
   { to: '/it-staff/tickets', icon: Ticket, label: 'Assigned Tickets', roles: ['IT_STAFF'] },

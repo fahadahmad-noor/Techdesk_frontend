@@ -22,11 +22,17 @@ export const authApi = {
     axiosInstance.post<AuthResponse>('/auth/refresh-token', { refreshToken }).then((r) => r.data),
 
   // Backend route is /change-temp-password (ChangeTempPasswordRequest), not /change-password —
-  // the wrong path 404'd for every forced first-login password change. tenantIdentifier is a
-  // real field on that DTO (unlike forgotPassword below), so it belongs in the body here.
+  // the wrong path 404'd for every forced first-login password change. tenantIdentifier is a real
+  // field on that DTO so it belongs in the body, BUT the header is also required: the endpoint's
+  // authenticate() runs before the body's tenantIdentifier is read, so without X-Tenant-ID the
+  // tenant schema isn't resolved and the current-password check fails with 401 "Invalid credentials".
   changePassword: (data: { email: string; currentPassword: string; newPassword: string }, tenantIdentifier?: string) =>
     axiosInstance
-      .post('/auth/change-temp-password', { ...data, tenantIdentifier })
+      .post(
+        '/auth/change-temp-password',
+        { ...data, tenantIdentifier },
+        tenantIdentifier ? { headers: { 'X-Tenant-ID': tenantIdentifier } } : undefined
+      )
       .then((r) => r.data),
 
   // ForgotPasswordRequest only has `email` — tenantIdentifier isn't a body field there (unlike

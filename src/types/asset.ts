@@ -48,6 +48,14 @@ export interface AssetCategory {
   active: boolean
 }
 
+// Minimal user shape for the assign-asset picker, served by asset-service (not user-service).
+export interface AssignableUser {
+  id: string
+  fullName: string
+  email: string
+  role: string
+}
+
 export interface CreateAssetCategoryRequest {
   name: string
 }

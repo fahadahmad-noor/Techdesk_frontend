@@ -13,6 +13,7 @@ import { EmployeeDashboard } from '@/features/employee/EmployeeDashboard'
 import { CreateTicketPage } from '@/features/employee/CreateTicketPage'
 import { MyTicketsPage } from '@/features/employee/MyTicketsPage'
 import { MyGadgetRequestsPage } from '@/features/employee/MyGadgetRequestsPage'
+import { MyAssetsPage } from '@/features/employee/MyAssetsPage'
 
 import { StaffDashboard } from '@/features/it-staff/StaffDashboard'
 import { AssignedTicketsPage } from '@/features/it-staff/AssignedTicketsPage'
@@ -81,6 +82,10 @@ export default function App() {
       <Route
         path="/employee/gadgets"
         element={<ProtectedRoute><RoleBasedRoute allowedRoles={EMPLOYEE_ROLES}><MyGadgetRequestsPage /></RoleBasedRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/employee/assets"
+        element={<ProtectedRoute><RoleBasedRoute allowedRoles={EMPLOYEE_ROLES}><MyAssetsPage /></RoleBasedRoute></ProtectedRoute>}
       />
 
       {/* IT Staff portal */}
