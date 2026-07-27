@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Users, UserPlus, Mail, Pencil } from 'lucide-react'
+import { Users, UserPlus, Mail, Pencil, Wrench } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,117 @@ function errMessage(err: unknown, fallback: string) {
   return e.response?.data?.message ?? fallback
 }
 
+// Staff Skill management modal — strictly scoped to IT_STAFF users
+function StaffSkillsDialog({ user, onClose }: { user: User | null; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const [newSkill, setNewSkill] = useState('')
+
+  const isItStaff = user?.role === 'IT_STAFF'
+
+  const { data: skills, isLoading } = useQuery({
+    queryKey: ['staff-skills', user?.id],
+    queryFn: () => userApi.getStaffSkills(user!.id),
+    enabled: !!user && isItStaff,
+  })
+
+  const addMutation = useMutation({
+    mutationFn: (skill: string) => userApi.addStaffSkill(user!.id, skill),
+    onSuccess: () => {
+      toast.success('Skill added')
+      setNewSkill('')
+      queryClient.invalidateQueries({ queryKey: ['staff-skills', user?.id] })
+    },
+    onError: (err) => toast.error(errMessage(err, 'Failed to add skill')),
+  })
+
+  const removeMutation = useMutation({
+    mutationFn: (skill: string) => userApi.deleteStaffSkill(user!.id, skill),
+    onSuccess: () => {
+      toast.success('Skill removed')
+      queryClient.invalidateQueries({ queryKey: ['staff-skills', user?.id] })
+    },
+    onError: (err) => toast.error(errMessage(err, 'Failed to remove skill')),
+  })
+
+  const handleAdd = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!newSkill.trim()) return
+    addMutation.mutate(newSkill.trim())
+  }
+
+  const SUGGESTED_SKILLS = ['networking', 'hardware', 'software', 'security']
+
+  return (
+    <Dialog open={!!user} onClose={onClose} title={`Manage Skills — ${user?.firstName ?? ''} ${user?.lastName ?? user?.email ?? ''}`} className="max-w-lg">
+      <div className="space-y-4">
+        {!isItStaff ? (
+          <p className="text-xs text-danger">Skills can strictly only be assigned to IT Staff members.</p>
+        ) : (
+          <>
+            <div>
+              <Label className="text-xs">Current Skill Tags</Label>
+              <div className="flex flex-wrap gap-1.5 mt-2 min-h-[36px] p-2 rounded-md border border-border bg-muted/20">
+                {isLoading ? (
+                  <Skeleton className="h-6 w-24" />
+                ) : !skills?.length ? (
+                  <span className="text-xs text-muted-foreground italic">No skills assigned yet</span>
+                ) : (
+                  skills.map((skill) => (
+                    <Badge key={skill} variant="outline" className="gap-1.5 py-1 px-2 text-xs font-mono">
+                      {skill}
+                      <button
+                        type="button"
+                        className="text-muted-foreground hover:text-foreground text-xs"
+                        onClick={() => removeMutation.mutate(skill)}
+                        disabled={removeMutation.isPending}
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Suggestions */}
+            <div>
+              <Label className="text-[11px] text-muted-foreground">Quick Add Suggestions</Label>
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {SUGGESTED_SKILLS.map((s) => (
+                  <Button
+                    key={s}
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-6 text-[10px] px-2"
+                    disabled={skills?.includes(s) || addMutation.isPending}
+                    onClick={() => addMutation.mutate(s)}
+                  >
+                    + {s}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Custom Input */}
+            <form onSubmit={handleAdd} className="flex gap-2 pt-2 border-t border-border">
+              <Input
+                value={newSkill}
+                onChange={(e) => setNewSkill(e.target.value)}
+                placeholder="Custom skill (e.g. cloud, database)"
+                className="text-xs h-8"
+              />
+              <Button type="submit" size="sm" className="h-8 text-xs" disabled={!newSkill.trim() || addMutation.isPending}>
+                {addMutation.isPending ? <Spinner size="sm" /> : 'Add'}
+              </Button>
+            </form>
+          </>
+        )}
+      </div>
+    </Dialog>
+  )
+}
+
 export function UsersPage() {
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
@@ -40,6 +151,7 @@ export function UsersPage() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [editing, setEditing] = useState<User | null>(null)
   const [toggling, setToggling] = useState<User | null>(null)
+  const [managingSkills, setManagingSkills] = useState<User | null>(null)
 
   const { data: users, isLoading } = useQuery({
     queryKey: ['users', { page, status, roleId, departmentId }],
@@ -102,7 +214,7 @@ export function UsersPage() {
     })
   }
 
-  const hasFilters = status || roleId || departmentId
+  const hasFilters = Boolean(status || roleId || departmentId)
 
   return (
     <AppShell title="User Management">
@@ -158,6 +270,18 @@ export function UsersPage() {
                       <span className="text-xs text-muted-foreground">{u.departmentName ?? '—'}</span>
                       <Badge variant={statusVariant(u.status)}>{u.status}</Badge>
                       <div className="flex items-center gap-1">
+                        {u.role === 'IT_STAFF' && (
+                          <Button
+                            id={`btn-skills-user-${u.id}`}
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => setManagingSkills(u)}
+                            title="Manage IT Staff Skills"
+                          >
+                            <Wrench className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         <Button id={`btn-edit-user-${u.id}`} variant="ghost" size="icon" className="h-7 w-7" aria-label="Edit user" onClick={() => setEditing(u)}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
@@ -180,6 +304,9 @@ export function UsersPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Skills dialog */}
+      <StaffSkillsDialog user={managingSkills} onClose={() => setManagingSkills(null)} />
 
       {/* Invite dialog */}
       <Dialog open={inviteOpen} onClose={() => setInviteOpen(false)} title="Invite user" description="The user receives an email link to set their password.">

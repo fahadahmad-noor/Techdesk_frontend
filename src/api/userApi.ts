@@ -40,4 +40,13 @@ export const userApi = {
 
   createDepartment: (name: string) =>
     axiosInstance.post<Department>('/departments', { name }).then((r) => r.data),
+
+  getStaffSkills: (staffId: string) =>
+    axiosInstance.get<string[]>(`/tickets/staff/${staffId}/skills`).then((r) => r.data),
+
+  addStaffSkill: (staffId: string, skill: string) =>
+    axiosInstance.post<string[]>(`/tickets/staff/${staffId}/skills`, { skill }).then((r) => r.data),
+
+  deleteStaffSkill: (staffId: string, skill: string) =>
+    axiosInstance.delete<string[]>(`/tickets/staff/${staffId}/skills/${encodeURIComponent(skill)}`).then((r) => r.data),
 }

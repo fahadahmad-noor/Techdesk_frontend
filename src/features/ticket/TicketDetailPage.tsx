@@ -166,7 +166,7 @@ export function TicketDetailPage({ basePath: _basePath = '/employee' }: { basePa
             <p className="text-xs text-muted-foreground font-mono mt-1">#{ticket.id.slice(0, 8)}</p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
-            <SlaIndicator slaDueAt={ticket.slaDueAt} isBreached={ticket.isSlaBreached} compact />
+            <SlaIndicator slaDueAt={ticket.slaDueAt} isBreached={ticket.isSlaBreached} status={ticket.status} compact />
             <PriorityBadge priority={ticket.priority} />
             <StatusBadge status={ticket.status} />
           </div>
@@ -312,7 +312,7 @@ export function TicketDetailPage({ basePath: _basePath = '/employee' }: { basePa
                 <div>
                   <p className="text-muted-foreground">SLA</p>
                   <div className="mt-1">
-                    <SlaIndicator slaDueAt={ticket.slaDueAt} isBreached={ticket.isSlaBreached} />
+                    <SlaIndicator slaDueAt={ticket.slaDueAt} isBreached={ticket.isSlaBreached} status={ticket.status} />
                   </div>
                 </div>
                 <div>
