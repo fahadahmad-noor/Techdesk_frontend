@@ -1,9 +1,11 @@
+// Matches file-service's FileMetadataResponse exactly.
 export interface FileAttachment {
   id: string
-  originalFileName: string
+  parentType: string
+  parentId: string
+  uploadedBy: string
+  originalFilename: string
   contentType: string
   sizeBytes: number
-  uploadedAt: string
-  uploadedByName: string
-  downloadUrl: string
+  createdAt: string
 }

@@ -36,7 +36,7 @@ export function AllTicketsPage() {
           <div className="flex items-center gap-2">
             <Select id="filter-all-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }} className="w-36">
               <option value="">All Status</option>
-              {(['OPEN', 'IN_PROGRESS', 'ON_HOLD', 'RESOLVED', 'CLOSED'] as TicketStatus[]).map((s) => (
+              {(['OPEN', 'AUTO_ASSIGNED', 'IN_PROGRESS', 'WAITING_FOR_EMPLOYEE', 'WAITING_FOR_APPROVAL', 'ESCALATED', 'RESOLVED', 'CLOSED', 'REOPENED', 'CANCELLED'] as TicketStatus[]).map((s) => (
                 <option key={s} value={s}>{s.replace('_', ' ')}</option>
               ))}
             </Select>
@@ -86,9 +86,9 @@ export function AllTicketsPage() {
                   >
                     <div>
                       <p className="text-sm font-medium text-foreground line-clamp-1">{ticket.title}</p>
-                      <p className="text-xs text-muted-foreground font-mono mt-0.5">#{ticket.id.slice(0, 8)} · {ticket.reporterName}</p>
+                      <p className="text-xs text-muted-foreground font-mono mt-0.5">#{ticket.id.slice(0, 8)} · {ticket.categoryName}</p>
                     </div>
-                    <span className="text-xs text-muted-foreground">{ticket.assigneeName ?? '—'}</span>
+                    <span className="text-xs text-muted-foreground">{ticket.assignedTo ? `#${ticket.assignedTo.slice(0, 8)}` : '—'}</span>
                     <PriorityBadge priority={ticket.priority} />
                     <StatusBadge status={ticket.status} />
                     <span className="text-xs text-muted-foreground tabular-nums">{formatDate(ticket.createdAt)}</span>

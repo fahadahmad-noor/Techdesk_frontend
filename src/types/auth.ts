@@ -1,7 +1,7 @@
 export interface LoginRequest {
   email: string
   password: string
-  tenantIdentifier: string
+  tenantIdentifier?: string
 }
 
 export interface AuthResponse {
@@ -9,6 +9,8 @@ export interface AuthResponse {
   refreshToken: string
   tokenType: string
   expiresIn: number
+  /** true when the account still holds its provisioning-time temporary password */
+  mustChangePassword?: boolean
 }
 
 export interface CurrentUser {
@@ -16,5 +18,4 @@ export interface CurrentUser {
   email: string
   role: string
   tenantId: string
-  tenantSchema: string
 }

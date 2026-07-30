@@ -2,9 +2,9 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import {
   Ticket, Package, Cpu, LayoutDashboard, Users,
   CheckSquare, LogOut, ChevronLeft, ChevronRight,
-  ClipboardList
+  ClipboardList, Timer, BarChart3, ScrollText,
+  UserCog, Building2, Activity
 } from 'lucide-react'
-import { useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -21,15 +21,28 @@ const navItems: NavItem[] = [
   { to: '/employee/tickets/new', icon: Ticket, label: 'New Ticket', roles: ['EMPLOYEE'] },
   { to: '/employee/tickets', icon: ClipboardList, label: 'My Tickets', roles: ['EMPLOYEE'] },
   { to: '/employee/gadgets', icon: Cpu, label: 'Gadget Requests', roles: ['EMPLOYEE'] },
+  { to: '/employee/assets', icon: Package, label: 'My Assets', roles: ['EMPLOYEE'] },
 
   { to: '/it-staff', icon: LayoutDashboard, label: 'Dashboard', roles: ['IT_STAFF'] },
   { to: '/it-staff/tickets', icon: Ticket, label: 'Assigned Tickets', roles: ['IT_STAFF'] },
   { to: '/it-staff/assets', icon: Package, label: 'Asset Lookup', roles: ['IT_STAFF'] },
+  { to: '/it-staff/gadgets', icon: Cpu, label: 'Gadget Fulfillment', roles: ['IT_STAFF'] },
 
   { to: '/it-manager', icon: LayoutDashboard, label: 'Dashboard', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/tickets', icon: Ticket, label: 'All Tickets', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/workload', icon: Users, label: 'Staff Workload', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
   { to: '/it-manager/gadgets', icon: CheckSquare, label: 'Gadget Approvals', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
+  { to: '/it-manager/gadgets/fulfillment', icon: Cpu, label: 'Gadget Fulfillment', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
+  { to: '/it-manager/reports', icon: BarChart3, label: 'Reports', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
+  { to: '/it-manager/sla', icon: Timer, label: 'SLA Settings', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
+  { to: '/it-manager/audit', icon: ScrollText, label: 'Audit Log', roles: ['IT_MANAGER', 'COMPANY_ADMIN'] },
+
+  { to: '/admin/users', icon: UserCog, label: 'Users', roles: ['COMPANY_ADMIN'] },
+  { to: '/admin/organization', icon: Building2, label: 'Organization', roles: ['COMPANY_ADMIN'] },
+
+  { to: '/super-admin', icon: LayoutDashboard, label: 'Dashboard', roles: ['SUPER_ADMIN'] },
+  { to: '/super-admin/tenants', icon: Building2, label: 'Tenants', roles: ['SUPER_ADMIN'] },
+  { to: '/super-admin/health', icon: Activity, label: 'System Health', roles: ['SUPER_ADMIN'] },
 ]
 
 interface SidebarProps {
@@ -75,7 +88,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/employee' || item.to === '/it-staff' || item.to === '/it-manager'}
+              end={item.to === '/employee' || item.to === '/it-staff' || item.to === '/it-manager' || item.to === '/super-admin'}
               id={`nav-${item.label.toLowerCase().replace(/\s/g, '-')}`}
               className={({ isActive }) =>
                 cn(

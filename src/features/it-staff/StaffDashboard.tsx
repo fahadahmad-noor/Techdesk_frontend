@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { PriorityBadge } from '@/components/PriorityBadge'
 import { EmptyState } from '@/components/EmptyState'
 import { ticketApi } from '@/api/ticketApi'
+import { useAuth } from '@/auth/AuthContext'
 
 function StatCard({ title, value, icon: Icon, loading }: { title: string; value?: number; icon: React.ElementType; loading: boolean }) {
   return (
@@ -29,9 +30,11 @@ function StatCard({ title, value, icon: Icon, loading }: { title: string; value?
 }
 
 export function StaffDashboard() {
+  const { user } = useAuth()
   const { data: assigned, isLoading } = useQuery({
-    queryKey: ['assigned-tickets', { page: 0 }],
-    queryFn: () => ticketApi.assignedToMe({ page: 0, size: 5 }),
+    queryKey: ['assigned-tickets', { page: 0, userId: user?.userId }],
+    queryFn: () => ticketApi.assignedToMe(user!.userId, { page: 0, size: 5 }),
+    enabled: !!user?.userId,
   })
 
   const openCount = assigned?.content.filter((t) => t.status === 'OPEN').length ?? 0

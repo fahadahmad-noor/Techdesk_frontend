@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { ShieldAlert } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +15,14 @@ export function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '', tenantIdentifier: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [lockedFor, setLockedFor] = useState(0)
+
+  // Account-lockout countdown (HTTP 423 from auth-service)
+  useEffect(() => {
+    if (lockedFor <= 0) return
+    const t = setTimeout(() => setLockedFor((s) => s - 1), 1000)
+    return () => clearTimeout(t)
+  }, [lockedFor])
 
   if (isAuthenticated) {
     navigate(from, { replace: true })
@@ -31,8 +40,26 @@ export function LoginPage() {
       await login(form.email, form.password, form.tenantIdentifier)
       navigate(from, { replace: true })
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      setError(axiosErr.response?.data?.message ?? 'Invalid credentials. Please try again.')
+      const axiosErr = err as {
+        response?: {
+          status?: number
+          headers?: Record<string, string>
+          data?: { message?: string; retryAfterSeconds?: number }
+        }
+      }
+      const status = axiosErr.response?.status
+      if (status === 423) {
+        const retry = Number(axiosErr.response?.headers?.['retry-after']) || 900
+        setLockedFor(retry)
+        setError(null)
+      } else if (status === 429) {
+        const retry = axiosErr.response?.data?.retryAfterSeconds ?? 60
+        setError(`Too many attempts from your network. Please wait ${retry} seconds and try again.`)
+      } else if (status === 403) {
+        setError(axiosErr.response?.data?.message ?? 'This account is disabled. Contact your administrator.')
+      } else {
+        setError(axiosErr.response?.data?.message ?? 'Invalid credentials. Please try again.')
+      }
     } finally {
       setLoading(false)
     }
@@ -66,7 +93,7 @@ export function LoginPage() {
           <form id="login-form" onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <label htmlFor="login-tenant" className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
-                Workspace ID
+                Workspace ID <span className="normal-case tracking-normal text-zinc-600">(blank for platform admin)</span>
               </label>
               <Input
                 id="login-tenant"
@@ -74,7 +101,6 @@ export function LoginPage() {
                 placeholder="acme-corp"
                 value={form.tenantIdentifier}
                 onChange={handleChange('tenantIdentifier')}
-                required
                 autoFocus
                 className="bg-zinc-950/50 border-zinc-800 focus-visible:ring-primary/50 text-zinc-100 h-11 transition-all duration-300"
               />
@@ -100,9 +126,9 @@ export function LoginPage() {
                 <label htmlFor="login-password" className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
                   Password
                 </label>
-                <a href="#" className="text-xs text-primary hover:text-primary/80 transition-colors">
+                <Link to="/forgot-password" className="text-xs text-primary hover:text-primary/80 transition-colors">
                   Forgot password?
-                </a>
+                </Link>
               </div>
               <Input
                 id="login-password"
@@ -115,6 +141,22 @@ export function LoginPage() {
               />
             </div>
 
+            {lockedFor > 0 && (
+              <div id="lockout-banner" className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 flex items-start gap-3 animate-fade-in">
+                <ShieldAlert className="h-4 w-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm text-amber-400 font-medium">Account temporarily locked</p>
+                  <p className="text-xs text-amber-400/80 mt-0.5">
+                    Too many failed sign-in attempts. Try again in{' '}
+                    <span className="tabular-nums font-medium">
+                      {Math.floor(lockedFor / 60)}:{String(lockedFor % 60).padStart(2, '0')}
+                    </span>
+                    , or reset your password.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {error && (
               <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 flex items-start gap-3 animate-fade-in">
                 <p className="text-sm text-red-400">{error}</p>
@@ -125,7 +167,7 @@ export function LoginPage() {
               id="login-submit-btn"
               type="submit"
               className="w-full h-11 bg-zinc-100 text-zinc-900 hover:bg-white font-medium text-sm transition-all duration-300 rounded-lg shadow-[0_0_15px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] mt-2"
-              disabled={loading}
+              disabled={loading || lockedFor > 0}
             >
               {loading ? <Spinner size="sm" className="text-zinc-900" /> : 'Continue'}
             </Button>

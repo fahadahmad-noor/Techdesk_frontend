@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { toast } from 'sonner'
 
 const axiosInstance = axios.create({
   baseURL: '/api',
@@ -18,6 +19,18 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config
+
+    // Gateway rate limit: surface once with the Retry-After hint, dedup bursts
+    if (error.response?.status === 429) {
+      const headerRetry = Number(error.response.headers?.['retry-after'])
+      const retryAfter =
+        error.response.data?.retryAfterSeconds ??
+        (Number.isFinite(headerRetry) && headerRetry > 0 ? headerRetry : 60)
+      toast.error(`Too many requests — please wait ${retryAfter}s and try again.`, {
+        id: 'rate-limit',
+      })
+      return Promise.reject(error)
+    }
 
     const isRefreshEndpoint = original?.url?.includes('/auth/refresh-token')
     const is401 = error.response?.status === 401

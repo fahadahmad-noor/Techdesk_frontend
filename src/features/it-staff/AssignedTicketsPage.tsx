@@ -11,34 +11,39 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { PriorityBadge } from '@/components/PriorityBadge'
 import { EmptyState } from '@/components/EmptyState'
 import { ticketApi } from '@/api/ticketApi'
-import type { TicketStatus, Ticket } from '@/types/ticket'
+import { useAuth } from '@/auth/AuthContext'
+import type { TicketStatus } from '@/types/ticket'
 import { Ticket as TicketIcon } from 'lucide-react'
 
-const ALLOWED_TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
-  OPEN: ['IN_PROGRESS', 'ON_HOLD'],
-  IN_PROGRESS: ['ON_HOLD', 'RESOLVED'],
-  ON_HOLD: ['IN_PROGRESS', 'RESOLVED'],
-  RESOLVED: ['CLOSED'],
+// Mirrors the backend TicketStatusMachine transitions available to the IT_STAFF role
+const ALLOWED_TRANSITIONS: Partial<Record<TicketStatus, TicketStatus[]>> = {
+  OPEN: [],
+  AUTO_ASSIGNED: ['IN_PROGRESS'],
+  IN_PROGRESS: ['WAITING_FOR_EMPLOYEE', 'WAITING_FOR_APPROVAL', 'ESCALATED', 'RESOLVED'],
+  WAITING_FOR_EMPLOYEE: ['IN_PROGRESS'],
+  WAITING_FOR_APPROVAL: [],
+  ESCALATED: [],
+  REOPENED: ['IN_PROGRESS'],
+  RESOLVED: [],
   CLOSED: [],
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  CANCELLED: [],
 }
 
 export function AssignedTicketsPage() {
   const [page, setPage] = useState(0)
   const queryClient = useQueryClient()
+  const { user } = useAuth()
 
   const { data, isLoading } = useQuery({
-    queryKey: ['assigned-tickets', { page }],
-    queryFn: () => ticketApi.assignedToMe({ page, size: 15 }),
+    queryKey: ['assigned-tickets', { page, userId: user?.userId }],
+    queryFn: () => ticketApi.assignedToMe(user!.userId, { page, size: 15 }),
+    enabled: !!user?.userId,
   })
 
   // Optimistic status update — the Task 25 challenge
   const statusMutation = useMutation({
     mutationFn: ({ id, status, version }: { id: string; status: TicketStatus; version: number }) =>
-      ticketApi.updateStatus(id, { status, version }),
+      ticketApi.updateStatus(id, { newStatus: status, version }),
     onMutate: async ({ id, status }) => {
       await queryClient.cancelQueries({ queryKey: ['assigned-tickets'] })
       const prev = queryClient.getQueryData(['assigned-tickets', { page }])
@@ -117,7 +122,7 @@ export function AssignedTicketsPage() {
                         </div>
                       </div>
                       <PriorityBadge priority={ticket.priority} />
-                      <span className="text-xs text-muted-foreground">{ticket.reporterName}</span>
+                      <span className="text-xs text-muted-foreground">{ticket.categoryName}</span>
                       <div className="w-36">
                         {next.length > 0 ? (
                           <Select

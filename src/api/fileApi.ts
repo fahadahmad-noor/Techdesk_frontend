@@ -19,9 +19,11 @@ export const fileApi = {
       .get<FileAttachment[]>('/files', { params: { parentType, parentId } })
       .then((r) => r.data),
 
+  // Backend route is GET /files/{id} (returns the binary directly), not /files/{id}/download —
+  // there is no separate download sub-route.
   download: (id: string) =>
-    axiosInstance.get(`/files/${id}/download`, { responseType: 'blob' }).then((r) => r.data),
+    axiosInstance.get(`/files/${id}`, { responseType: 'blob' }).then((r) => r.data),
 
-  delete: (id: string) =>
-    axiosInstance.delete(`/files/${id}`).then((r) => r.data),
+  // No delete capability exists in file-service at all (no endpoint, no service method, no
+  // soft-delete column) — removed rather than calling a route that doesn't exist.
 }

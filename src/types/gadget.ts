@@ -1,32 +1,36 @@
 export type GadgetRequestStatus =
-  | 'PENDING_IT_REVIEW'
+  | 'REQUESTED'
   | 'PENDING_MANAGER_APPROVAL'
   | 'APPROVED'
   | 'REJECTED'
-  | 'PROCURED'
-  | 'FULFILLED'
+  | 'IN_PROCUREMENT'
+  | 'READY_FOR_PICKUP'
+  | 'ASSIGNED'
   | 'CANCELLED'
 
-export type GadgetType = 'LAPTOP' | 'MONITOR' | 'KEYBOARD' | 'MOUSE' | 'HEADSET' | 'OTHER'
+// Matches GadgetRequestService.GADGET_TO_ASSET_CATEGORY plus OTHER (routes straight to
+// procurement, no asset-category mapping) — the full seeded gadget_type_approval_rules set.
+export type GadgetType =
+  | 'LAPTOP' | 'MONITOR' | 'KEYBOARD' | 'MOUSE' | 'HEADPHONES' | 'PRINTER' | 'ROUTER' | 'OTHER'
 
 export interface GadgetRequest {
   id: string
-  requesterId: string
-  requesterName: string
-  gadgetType: GadgetType
-  justification: string
+  employeeId: string
+  gadgetType: string
   status: GadgetRequestStatus
-  reviewNote: string | null
+  reason: string
+  approvedBy: string | null
+  rejectionReason: string | null
+  assetId: string | null
   createdAt: string
   updatedAt: string
 }
 
 export interface CreateGadgetRequestBody {
-  gadgetType: GadgetType
-  justification: string
+  gadgetType: string
+  reason: string
 }
 
-export interface ReviewGadgetRequestBody {
-  decision: 'APPROVE' | 'REJECT'
-  note?: string
+export interface RejectGadgetRequestBody {
+  reason: string
 }

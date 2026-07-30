@@ -75,7 +75,7 @@ export function ManagerDashboard() {
                       className="flex items-center justify-between py-2.5 hover:bg-accent/30 px-1 -mx-1 rounded transition-colors duration-150">
                       <div>
                         <p className="text-xs font-medium text-foreground line-clamp-1">{t.title}</p>
-                        <p className="text-[10px] text-muted-foreground">{t.assigneeName ?? 'Unassigned'}</p>
+                        <p className="text-[10px] text-muted-foreground">{t.assignedTo ? `Assigned · #${t.assignedTo.slice(0, 8)}` : 'Unassigned'}</p>
                       </div>
                       <div className="flex gap-1.5">
                         <PriorityBadge priority={t.priority} />
@@ -105,7 +105,7 @@ export function ManagerDashboard() {
                     <div key={r.id} id={`mgr-gadget-${r.id}`} className="flex items-center justify-between py-2.5">
                       <div>
                         <p className="text-xs font-medium text-foreground">{r.gadgetType.replace('_', ' ')}</p>
-                        <p className="text-[10px] text-muted-foreground">{r.requesterName}</p>
+                        <p className="text-[10px] text-muted-foreground font-mono">#{r.employeeId.slice(0, 8)}</p>
                       </div>
                       <Button asChild variant="outline" size="sm">
                         <Link to="/it-manager/gadgets">Review</Link>
